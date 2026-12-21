@@ -3,37 +3,48 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   CircleAlert,
   CheckCircle2,
-  FolderOpen,
-  Globe,
   Loader2,
   Plus,
-  Sparkles,
-  UploadCloud,
+  Library,
+  Layers,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Shelf, Latest } from "@/components/shelf";
+import { Artwork } from "@/components/artwork";
+import { useAuth } from "@/lib/auth/context";
+import { Workspace } from "@/components/workspace";
+import { MAX_PDF_SIZE_BYTES } from "@/lib/processing/validators";
 import { useToast } from "@/components/ui/toast";
-import { UserMenu } from "@/components/auth/user-menu";
-import { EmptyState } from "@/components/empty-state";
+
 import { getFriendlyGenerationMessage } from "@/lib/ai/errors";
-import { getDocumentDetails, getDocumentStatus, getUserDocuments, ProcessedDocument, uploadPdf } from "@/lib/processing-client";
+import {
+  formatBytes,
+  getDocumentDetails,
+  getDocumentStatus,
+  getUserDocuments,
+  ProcessedDocument,
+  uploadPdf,
+} from "@/lib/processing-client";
 
 interface UploadItem {
   id: string;
   fileName: string;
-  progress: number;
+  documentId?: string;
+  retryFile?: File;
   status: "uploading" | "processing" | "completed" | "failed";
   errorMessage?: string;
 }
 
 export default function DashboardPage() {
   const { pushToast } = useToast();
+  const [pending, select] = useState<File[]>([]);
+  const [loading, setLoading] = useState(true);
   const [documents, setDocuments] = useState<ProcessedDocument[]>([]);
   const [uploadMessage, setUploadMessage] = useState(
-    "Drop a PDF here or browse to add new documents to your workspace."
+    "Drop a PDF here or browse to add new documents to your workspace.",
   );
   const [isDragging, setIsDragging] = useState(false);
   const [activeUploads, setActiveUploads] = useState<UploadItem[]>([]);
@@ -43,16 +54,26 @@ export default function DashboardPage() {
   const stats = useMemo(
     () => ({
       total: documents.length,
-      ready: documents.filter((document) => document.status === "completed").length,
+      ready: documents.filter((document) => document.status === "completed")
+        .length,
       processing: documents.filter(
-        (document) => document.status === "uploading" || document.status === "processing"
+        (document) =>
+          document.status === "uploading" || document.status === "processing",
       ).length,
-      needsReview: documents.filter((document) => document.status === "failed").length,
+      needsReview: documents.filter((document) => document.status === "failed")
+        .length,
     }),
-    [documents]
+    [documents],
   );
 
-  const recentDocuments = documents.slice(0, 3);
+  const latest = [...documents].sort(
+    (a, b) => Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt),
+  )[0];
+  const { user } = useAuth();
+  const name =
+    typeof user?.user_metadata?.display_name === "string"
+      ? user.user_metadata.display_name.trim()
+      : "";
 
   useEffect(() => {
     let mounted = true;
@@ -71,8 +92,13 @@ export default function DashboardPage() {
           return;
         }
 
-        const message = error instanceof Error ? error.message : "Unable to load your documents.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unable to load your documents.";
         setErrorMessage(message);
+      } finally {
+        if (mounted) setLoading(false);
       }
     })();
 
@@ -92,10 +118,9 @@ export default function DashboardPage() {
               ? {
                   ...item,
                   status: status.status,
-                  progress: Math.max(item.progress, Math.min(90, 35 + status.attempts * 8)),
                 }
-              : item
-          )
+              : item,
+          ),
         );
 
         window.setTimeout(() => {
@@ -107,24 +132,32 @@ export default function DashboardPage() {
       if (status.status === "completed") {
         const details = await getDocumentDetails(documentId);
 
-        setDocuments((current) => [details, ...current.filter((item) => item.id !== details.id)]);
+        setDocuments((current) => [
+          details,
+          ...current.filter((item) => item.id !== details.id),
+        ]);
         setActiveUploads((current) =>
           current.map((item) =>
             item.id === uploadId
               ? {
                   ...item,
                   status: "completed",
-                  progress: 100,
                 }
-              : item
-          )
+              : item,
+          ),
         );
 
         if (details.generationErrorMessage) {
           pushToast({
             title: "Study generation needs attention",
-            description: getFriendlyGenerationMessage(details.generationErrorMessage),
-            variant: details.generationStatus === "quota_exceeded" || details.generationStatus === "retry_pending" ? "info" : "error",
+            description: getFriendlyGenerationMessage(
+              details.generationErrorMessage,
+            ),
+            variant:
+              details.generationStatus === "quota_exceeded" ||
+              details.generationStatus === "retry_pending"
+                ? "info"
+                : "error",
           });
         } else {
           pushToast({
@@ -136,7 +169,9 @@ export default function DashboardPage() {
         return;
       }
 
-      const failureMessage = status.errorMessage || "Processing failed. Please retry from the library.";
+      const failureMessage =
+        status.errorMessage ||
+        "Processing failed. Please retry from the library.";
       setDocuments((current) =>
         current.map((item) =>
           item.id === documentId
@@ -146,8 +181,8 @@ export default function DashboardPage() {
                 errorMessage: failureMessage,
                 updatedAt: status.updatedAt,
               }
-            : item
-        )
+            : item,
+        ),
       );
       setActiveUploads((current) =>
         current.map((item) =>
@@ -155,11 +190,10 @@ export default function DashboardPage() {
             ? {
                 ...item,
                 status: "failed",
-                progress: 100,
                 errorMessage: failureMessage,
               }
-            : item
-        )
+            : item,
+        ),
       );
       pushToast({
         title: "Processing failed",
@@ -167,18 +201,20 @@ export default function DashboardPage() {
         variant: "error",
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to refresh processing status.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to refresh processing status.";
       setActiveUploads((current) =>
         current.map((item) =>
           item.id === uploadId
             ? {
                 ...item,
                 status: "failed",
-                progress: 100,
                 errorMessage: message,
               }
-            : item
-        )
+            : item,
+        ),
       );
       pushToast({
         title: "Status check failed",
@@ -190,7 +226,9 @@ export default function DashboardPage() {
 
   const processFiles = async (files: FileList | File[]) => {
     const pdfFiles = Array.from(files).filter(
-      (file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+      (file) =>
+        file.type === "application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf"),
     );
 
     if (pdfFiles.length === 0) {
@@ -200,7 +238,9 @@ export default function DashboardPage() {
     }
 
     setErrorMessage(null);
-    setUploadMessage(`Uploading ${pdfFiles.length} document${pdfFiles.length > 1 ? "s" : ""}...`);
+    setUploadMessage(
+      `Uploading ${pdfFiles.length} document${pdfFiles.length > 1 ? "s" : ""}...`,
+    );
 
     for (const file of pdfFiles) {
       const uploadId = `${file.name}-${Math.random().toString(36).slice(2, 8)}`;
@@ -209,7 +249,6 @@ export default function DashboardPage() {
         {
           id: uploadId,
           fileName: file.name,
-          progress: 8,
           status: "uploading",
         },
         ...current,
@@ -232,17 +271,20 @@ export default function DashboardPage() {
           generationStatus: "idle",
         };
 
-        setDocuments((current) => [draftDocument, ...current.filter((item) => item.id !== draftDocument.id)]);
+        setDocuments((current) => [
+          draftDocument,
+          ...current.filter((item) => item.id !== draftDocument.id),
+        ]);
         setActiveUploads((current) =>
           current.map((item) =>
             item.id === uploadId
               ? {
                   ...item,
+                  documentId: draftDocument.id,
                   status: "processing",
-                  progress: 32,
                 }
-              : item
-          )
+              : item,
+          ),
         );
 
         pushToast({
@@ -253,7 +295,8 @@ export default function DashboardPage() {
 
         void pollDocumentStatus(draftDocument.id, uploadId);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Upload failed.";
+        const message =
+          error instanceof Error ? error.message : "Upload failed.";
         setErrorMessage(message);
         setActiveUploads((current) =>
           current.map((item) =>
@@ -261,11 +304,11 @@ export default function DashboardPage() {
               ? {
                   ...item,
                   status: "failed",
-                  progress: 100,
+                  retryFile: file,
                   errorMessage: message,
                 }
-              : item
-          )
+              : item,
+          ),
         );
         pushToast({
           title: "Upload failed",
@@ -275,257 +318,205 @@ export default function DashboardPage() {
       }
     }
 
-    setUploadMessage(`All ${pdfFiles.length} document${pdfFiles.length > 1 ? "s" : ""} are now in flight.`);
+    setUploadMessage("Check the status of each file below.");
   };
 
   const handleDrop = async (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
-    await processFiles(event.dataTransfer.files);
+    stage(event.dataTransfer.files);
   };
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     if (!event.target.files) {
       return;
     }
 
-    await processFiles(event.target.files);
+    stage(event.target.files);
     event.target.value = "";
   };
 
+  function stage(files: FileList) {
+    if (!files.length) return;
+    const valid = Array.from(files).filter(
+      (file) =>
+        (file.type === "application/pdf" ||
+          file.name.toLowerCase().endsWith(".pdf")) &&
+        file.size <= MAX_PDF_SIZE_BYTES,
+    );
+    if (valid.length) select(valid);
+    setErrorMessage(
+      valid.length === files.length
+        ? null
+        : "Some files were skipped. Choose PDF files up to 25 MB each.",
+    );
+  }
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 pb-12 pt-6 sm:px-6 lg:px-8">
-        <header className="relative z-50 overflow-visible rounded-lg border border-border bg-card px-5 py-4 sm:px-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <Workspace documents={documents} title="Dashboard">
+      <div className="welcome">
+        <div>
+          <h1>Welcome back{name ? ", " + name : ""}</h1>
+          <p>
+            {loading
+              ? "Loading your library…"
+              : stats.needsReview
+                ? "Some documents need your attention. Review them in My documents."
+                : stats.total
+                  ? "Pick up where you left off or add a new PDF."
+                  : "Start with a PDF or explore the sample document."}
+          </p>
+        </div>
+        <Artwork kind="books" />
+      </div>
+      <div className="launch">
+        <div>
+          <section
+            id="upload-center"
+            className={isDragging ? "drop dragging" : "drop"}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+          >
+            <Artwork kind="upload" />
             <div>
-              <p className="text-sm font-medium text-accent">DocuMind</p>
-              <h1 className="font-serif mt-2 text-2xl font-semibold sm:text-3xl">AI PDF summarizer for faster study and review</h1>
-              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                Upload PDFs, generate concise summaries, extract key points, build study notes, and export your learning toolkit in one polished workspace.
-              </p>
+              <h2>Drop PDFs here</h2>
+              <p>Up to 25 MB each · Multiple files supported</p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button asChild variant="outline" className="border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground">
-                <Link href="/documents">Open library</Link>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              hidden
+              ref={fileInputRef}
+              onChange={handleFileSelect}
+            />
+            <Button onClick={() => fileInputRef.current?.click()}>
+              <Plus />
+              {pending.length ? "Replace files" : "Choose files"}
+            </Button>
+          </section>
+          {pending.map((file, i) => (
+            <div className="queue" key={i}>
+              <span>
+                {file.name} · {formatBytes(file.size)}
+              </span>
+              <Button
+                variant="ghost"
+                aria-label={"Remove " + file.name}
+                onClick={() => select(pending.filter((_, j) => j !== i))}
+              >
+                Remove
               </Button>
-              <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
-                <Link href="#upload-center">
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  Start summarizing
-                </Link>
-              </Button>
-              <UserMenu />
             </div>
-          </div>
-        </header>
-
-        <div className="grid gap-4 xl:grid-cols-[1.7fr,1fr]">
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Card className="border-border bg-card">
-                <CardContent className="p-5">
-                  <p className="text-sm text-muted-foreground">Documents</p>
-                  <p className="mt-3 text-3xl font-semibold text-foreground">{stats.total}</p>
-                  <p className="mt-1 text-xs text-accent">Live in your workspace</p>
-                </CardContent>
-              </Card>
-              <Card className="border-border bg-card">
-                <CardContent className="p-5">
-                  <p className="text-sm text-muted-foreground">Ready</p>
-                  <p className="mt-3 text-3xl font-semibold text-foreground">{stats.ready}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">AI summaries available</p>
-                </CardContent>
-              </Card>
-              <Card className="border-border bg-card">
-                <CardContent className="p-5">
-                  <p className="text-sm text-muted-foreground">Processing</p>
-                  <p className="mt-3 text-3xl font-semibold text-foreground">{stats.processing}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Queued for indexing</p>
-                </CardContent>
-              </Card>
-              <Card className="border-border bg-card">
-                <CardContent className="p-5">
-                  <p className="text-sm text-muted-foreground">Needs review</p>
-                  <p className="mt-3 text-3xl font-semibold text-foreground">{stats.needsReview}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Requires attention</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card id="upload-center" className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-lg">Upload center</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setIsDragging(true);
-                  }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleDrop}
-                  className={`rounded-2xl border border-dashed p-6 transition ${
-                    isDragging
-                      ? "border-accent bg-accent/10"
-                      : "border-border bg-background"
-                  }`}
-                >
-                  <div className="flex flex-col items-center justify-center gap-4 text-center sm:flex-row sm:text-left">
-                    <div className="rounded-2xl bg-accent/20 p-3 text-accent-foreground">
-                      <UploadCloud className="h-8 w-8" />
-                    </div>
-                    <div className="space-y-2">
-                      <p className="text-lg font-semibold">Drag and drop your PDFs here</p>
-                      <p className="text-sm text-muted-foreground">{uploadMessage}</p>
-                      {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}
-                      <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
-                        <input
-                          ref={fileInputRef}
-                          id="pdf-upload"
-                          type="file"
-                          accept="application/pdf"
-                          multiple
-                          onChange={handleFileSelect}
-                          className="hidden"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          <Plus className="mr-2 h-4 w-4" />
-                          Choose files
-                        </Button>
-                        <Button asChild variant="ghost" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground">
-                          <Link href="/documents">Browse library</Link>
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {activeUploads.length === 0 ? (
-                    <div className="rounded-2xl border border-border bg-background px-4 py-3 text-sm text-muted-foreground">
-                      No uploads in progress. Your files will appear here once processing starts.
-                    </div>
-                  ) : (
-                    activeUploads.map((upload) => (
-                      <div
-                        key={upload.id}
-                        className="rounded-2xl border border-border bg-background px-4 py-3"
-                      >
-                        <div className="flex items-center justify-between gap-4">
-                          <div>
-                            <p className="font-medium">{upload.fileName}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {upload.status === "uploading"
-                                ? "Preparing upload"
-                                : upload.status === "processing"
-                                  ? "Extracting and chunking"
-                                  : upload.status === "completed"
-                                    ? "Processing complete"
-                                    : upload.errorMessage || "Retry needed"}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm">
-                            {upload.status === "completed" ? (
-                              <CheckCircle2 className="h-4 w-4 text-chart-2" />
-                            ) : upload.status === "failed" ? (
-                              <CircleAlert className="h-4 w-4 text-destructive" />
-                            ) : (
-                              <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                            )}
-                            <span>{upload.progress}%</span>
-                          </div>
-                        </div>
-                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
-                          <div
-                            className={`h-full rounded-full ${
-                              upload.status === "failed" ? "bg-destructive" : "bg-accent"
-                            }`}
-                            style={{ width: `${upload.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="space-y-4">
-            <Card className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="font-serif text-lg text-foreground">Recent documents</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {recentDocuments.length === 0 ? (
-                  <EmptyState
-                    title="Your desk is clear"
-                    description="Upload your first PDF and DocuMind will start turning it into notes, highlights, and study tools."
-                    actionLabel="Upload a PDF"
-                    actionHref="#upload-center"
-                    className="px-4 py-6"
-                  />
+          ))}
+          {pending.length > 0 && (
+            <Button
+              className="mt-3 bg-accent text-white"
+              onClick={() => {
+                select([]);
+                void processFiles(pending);
+              }}
+            >
+              Upload {pending.length} {pending.length === 1 ? "PDF" : "PDFs"}
+            </Button>
+          )}
+          {errorMessage && (
+            <p role="alert" className="text-destructive mt-4">
+              {errorMessage}
+            </p>
+          )}
+          <div role="status">
+            {activeUploads.length > 0 && (
+              <p className="mt-4">{uploadMessage}</p>
+            )}
+            {activeUploads.map((item) => (
+              <div key={item.id} className="queue">
+                {item.status === "completed" ? (
+                  <CheckCircle2 />
+                ) : item.status === "failed" ? (
+                  <CircleAlert />
                 ) : (
-                  recentDocuments.map((document) => (
-                    <div
-                      key={document.id}
-                      className="rounded-2xl border border-border bg-background px-4 py-3"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-medium">{document.filename}</p>
-                          <p className="mt-1 text-sm text-muted-foreground">{document.summary}</p>
-                        </div>
-                        <CheckCircle2 className="mt-1 h-4 w-4 text-accent" />
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                        <span className="rounded-full bg-secondary px-2 py-1">{document.mimeType}</span>
-                        <span className="rounded-full bg-secondary px-2 py-1">{document.pageCount} pages</span>
-                        <span className="rounded-full bg-secondary px-2 py-1">{document.status}</span>
-                      </div>
-                    </div>
-                  ))
+                  <Loader2 className="animate-spin" />
                 )}
-              </CardContent>
-            </Card>
-
-            <Card className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-lg">Workspace health</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-sm text-muted-foreground">
-                <div className="flex items-center justify-between rounded-2xl bg-background px-4 py-3">
-                  <span className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-accent" />
-                    Secure syncing
-                  </span>
-                  <span className="text-chart-2">Enabled</span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-background px-4 py-3">
-                  <span className="flex items-center gap-2">
-                    <FolderOpen className="h-4 w-4 text-accent" />
-                    Active library
-                  </span>
-                  <span>{stats.total} docs</span>
-                </div>
-                <div className="flex items-center justify-between rounded-2xl bg-background px-4 py-3">
-                  <span className="flex items-center gap-2">
-                    <ArrowRight className="h-4 w-4 text-accent" />
-                    Next action
-                  </span>
-                  <span>Review uploads</span>
-                </div>
-              </CardContent>
-            </Card>
+                <span>{item.fileName}</span>
+                <span>{item.errorMessage || item.status}</span>
+                {item.retryFile ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (!item.retryFile) return;
+                      setActiveUploads((items) =>
+                        items.filter((i) => i.id !== item.id),
+                      );
+                      void processFiles([item.retryFile]);
+                    }}
+                  >
+                    Retry upload
+                  </Button>
+                ) : (
+                  item.documentId && (
+                    <Link
+                      href={{
+                        pathname: "/documents",
+                        query: { id: item.documentId },
+                      }}
+                    >
+                      Review
+                    </Link>
+                  )
+                )}
+              </div>
+            ))}
           </div>
         </div>
+        {loading ? (
+          <div className="animate-pulse bg-muted rounded-lg" />
+        ) : (
+          <Latest doc={latest} />
+        )}
       </div>
-    </div>
+      {!loading && (
+        <div className="metrics">
+          <span>
+            <Library />
+            {stats.total} {stats.total === 1 ? "document" : "documents"}
+          </span>
+          <span>
+            <CheckCircle2 />
+            {stats.ready} ready
+          </span>
+          <span>
+            <Clock />
+            {stats.processing} processing
+          </span>
+          <span>
+            <Layers />
+            {documents.reduce(
+              (n, d) => n + (d.studyPackage?.flashcards?.length ?? 0),
+              0,
+            )}{" "}
+            flashcards
+          </span>
+          <span>
+            <CircleAlert />
+            {stats.needsReview} to review
+          </span>
+        </div>
+      )}
+      {loading ? (
+        <div className="animate-pulse h-32 bg-muted" />
+      ) : (
+        <Shelf docs={documents} recent />
+      )}
+      <p className="meta mt-5">
+        {!loading && !errorMessage && "Secure syncing enabled · "}
+        <Link href="/documents">Review uploads</Link>
+      </p>
+    </Workspace>
   );
 }

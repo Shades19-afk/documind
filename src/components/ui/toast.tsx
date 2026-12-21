@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const timers = toasts.map((toast) =>
       window.setTimeout(() => {
         setToasts((current) => current.filter((item) => item.id !== toast.id));
-      }, 3600)
+      }, 3600),
     );
 
     return () => timers.forEach((timer) => window.clearTimeout(timer));
@@ -68,26 +68,37 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex justify-center px-4">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex justify-center px-4"
+      >
         <div className="flex w-full max-w-lg flex-col gap-3">
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 ${variantStyles(toast.variant)}`}
+              className={`pointer-events-auto flex items-start gap-3 rounded-lg notice border px-4 py-3 ${variantStyles(toast.variant)}`}
             >
               <div className="mt-0.5">{variantIcon(toast.variant)}</div>
               <div className="flex-1">
                 <p className="text-sm font-semibold">{toast.title}</p>
                 {toast.description ? (
-                  <p className="mt-1 text-sm text-muted-foreground">{toast.description}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {toast.description}
+                  </p>
                 ) : null}
               </div>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
+                aria-label="Dismiss notification"
+                title="Dismiss notification"
                 className="h-8 w-8 rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}
+                onClick={() =>
+                  setToasts((current) =>
+                    current.filter((item) => item.id !== toast.id),
+                  )
+                }
               >
                 <X className="h-4 w-4" />
               </Button>

@@ -1,3 +1,4 @@
+/// <reference types="vitest/globals" />
 /**
  * Processing Lifecycle Tests
  * 
@@ -10,7 +11,6 @@
  */
 
 import { classifyAiError } from "@/lib/ai/errors";
-import type { AiFailure } from "@/lib/ai/errors";
 
 describe("Processing Lifecycle - Error Classification", () => {
   describe("Gemini Error Detection", () => {

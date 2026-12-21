@@ -1,20 +1,23 @@
+import { Artwork } from "@/components/artwork";
+import { Editorial } from "@/components/editorial";
+import Link from "next/link";
 export default function TestimonialsPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground px-6 py-20">
-      <div className="mx-auto max-w-4xl">
-        <h1 className="font-serif text-3xl font-semibold">What teams say</h1>
-        <p className="mt-4 text-sm text-muted-foreground">Trusted by teams around the world (placeholder).</p>
-        <div className="mt-8 space-y-4">
-          <div className="rounded-lg border border-border bg-card p-6">
-            <p className="text-sm text-card-foreground">“DocuMind saved us time.”</p>
-            <p className="mt-2 text-xs text-muted-foreground">— A satisfied user</p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-6">
-            <p className="text-sm text-card-foreground">“Great for teams.”</p>
-            <p className="mt-2 text-xs text-muted-foreground">— Another user</p>
+    <Editorial>
+      <div className="story">
+        <div>
+          <small className="kicker">Community</small>
+          <div className="mx-auto max-w-3xl">
+            <h1>Reader stories</h1>
+            <p>
+              No reader stories have been published yet.{" "}
+              <Link href="/contact">Share your experience</Link> or{" "}
+              <Link href="/#example">try the sample document</Link>.
+            </p>
           </div>
         </div>
+        <Artwork kind="cards" />
       </div>
-    </div>
+    </Editorial>
   );
 }

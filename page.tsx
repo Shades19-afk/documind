@@ -62,10 +62,10 @@ export default function DocuMindLanding() {
                 </p>
               </li>
               <li className="border-l-2 border-border pl-5">
-                <p className="font-medium">You get a summary you'd actually forward to someone</p>
+                <p className="font-medium">You get a summary you&apos;d actually forward to someone</p>
                 <p className="mt-1.5 text-sm leading-6 text-foreground/70">
                   A short overview, the key points, and a longer summary for
-                  when the short version isn't enough.
+                  when the short version isn&apos;t enough.
                 </p>
               </li>
               <li className="border-l-2 border-border pl-5">
@@ -83,9 +83,9 @@ export default function DocuMindLanding() {
         <section className="border-t border-border">
           <div className="mx-auto max-w-5xl px-6 py-16 sm:py-20">
             <blockquote className="max-w-xl font-serif text-2xl leading-snug text-foreground/90">
-              "I stopped re-reading the same fifteen pages of a vendor
+              &quot;I stopped re-reading the same fifteen pages of a vendor
               contract every renewal. Now I just check the summary against
-              last year's."
+              last year&apos;s.&quot;
             </blockquote>
             <p className="mt-4 text-sm text-foreground/60">
               A DocuMind user, on the thing they actually use it for

@@ -8,7 +8,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-serif: var(--font-lora);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -44,99 +44,553 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/*
-  Palette: paper + ink + a highlighter accent, rather than the default
-  indigo/violet SaaS gradient. It's grounded in the product — DocuMind
-  turns documents into notes — so the accent reads like a highlighter
-  pen on a page instead of a generic "AI" glow.
-*/
 :root {
-  --radius: 0.5rem;
-  --background: #f2f0e8;
-  --foreground: #1b2430;
-  --card: #fbfaf5;
-  --card-foreground: #1b2430;
-  --popover: #fbfaf5;
-  --popover-foreground: #1b2430;
-  --primary: #1b2430;
-  --primary-foreground: #f2f0e8;
-  --secondary: #e7e3d5;
-  --secondary-foreground: #1b2430;
-  --muted: #e9e6da;
-  --muted-foreground: #5b6472;
-  --accent: #e0a72e;
-  --accent-foreground: #1b2430;
-  --destructive: #b3452c;
-  --border: #d8d3c2;
-  --input: #d8d3c2;
-  --ring: #b6a97a;
-  --chart-1: #b3452c;
-  --chart-2: #1b6f5c;
-  --chart-3: #2a5f8a;
-  --chart-4: #e0a72e;
-  --chart-5: #6b4d8a;
-  --sidebar: #ece9dd;
-  --sidebar-foreground: #1b2430;
-  --sidebar-primary: #1b2430;
-  --sidebar-primary-foreground: #f2f0e8;
-  --sidebar-accent: #e0a72e;
-  --sidebar-accent-foreground: #1b2430;
-  --sidebar-border: #d8d3c2;
-  --sidebar-ring: #b6a97a;
+  --radius: 8px;
+  --background: #faf9f5;
+  --foreground: #22221f;
+  --card: white;
+  --card-foreground: var(--foreground);
+  --popover: white;
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: white;
+  --secondary: #f3f1eb;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #575750;
+  --accent: #b6401f;
+  --hover: #913014;
+  --wash: #f8e9e2;
+  --accent-foreground: white;
+  --destructive: #b42318;
+  --border: #d9d6ce;
+  --input: #908e84;
+  --ring: var(--accent);
+  --success: #235637;
+  --info: #304f69;
+  --warning: #714711;
+  --chart-1: var(--accent);
+  --chart-2: var(--success);
+  --chart-3: var(--info);
+  --chart-4: var(--warning);
+  --chart-5: var(--foreground);
+  --sidebar: var(--secondary);
 }
-
-.dark {
-  --background: #14181f;
-  --foreground: #ede9dc;
-  --card: #1c212a;
-  --card-foreground: #ede9dc;
-  --popover: #1c212a;
-  --popover-foreground: #ede9dc;
-  --primary: #e0a72e;
-  --primary-foreground: #14181f;
-  --secondary: #232833;
-  --secondary-foreground: #ede9dc;
-  --muted: #232833;
-  --muted-foreground: #97a0ad;
-  --accent: #e0a72e;
-  --accent-foreground: #14181f;
-  --destructive: #d97a5f;
-  --border: #2a2f3a;
-  --input: #2a2f3a;
-  --ring: #6b6045;
-  --chart-1: #d97a5f;
-  --chart-2: #4fae97;
-  --chart-3: #5c9bd1;
-  --chart-4: #e0a72e;
-  --chart-5: #a084c4;
-  --sidebar: #1c212a;
-  --sidebar-foreground: #ede9dc;
-  --sidebar-primary: #e0a72e;
-  --sidebar-primary-foreground: #14181f;
-  --sidebar-accent: #232833;
-  --sidebar-accent-foreground: #ede9dc;
-  --sidebar-border: #2a2f3a;
-  --sidebar-ring: #6b6045;
-}
-
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
   }
-
-  /*
-    No global heading/paragraph color-and-weight override here on purpose.
-    Letting elements keep their natural weight and letting headings use
-    --foreground directly (rather than clamping everything to one washed-
-    out slate tone) is what makes text read as authored rather than
-    templated. Set color/weight per-component where it's actually a
-    deliberate choice.
-  */
-
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
   a {
-    text-underline-offset: 3px;
+    text-underline-offset: 4px;
+  }
+  button:active {
+    translate: 0 1px;
+  }
+  button,
+  a,
+  input,
+  select {
+    transition:
+      background-color 0.16s,
+      color 0.16s;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+}
+:focus-visible,
+.dm input:focus-visible + label {
+  outline: 3px solid var(--ring) !important;
+  outline-offset: 3px;
+}
+.wrap {
+  width: min(88%, 1160px);
+  margin: auto;
+}
+.mast,
+.publication footer {
+  border-block-end: 1px solid var(--border);
+}
+.bar,
+.brand,
+.bar nav,
+.actions,
+.btn,
+.publication footer,
+.heading,
+.tools,
+.filters,
+.filters label,
+.drop,
+.queue,
+.outputs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.brand {
+  font: bold 28px Georgia;
+  letter-spacing: -1.4px;
+  gap: 8px;
+}
+.bar {
+  justify-content: space-between;
+  height: 88px;
+  font-size: 15px;
+}
+.bar nav {
+  gap: 32px;
+}
+.btn {
+  background: var(--foreground);
+  color: white;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  justify-content: center;
+  font-size: 15px;
+  gap: 8px;
+  width: fit-content;
+}
+.btn:hover {
+  background: var(--hover);
+  color: white;
+}
+.publication {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.publication footer {
+  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 32px 0;
+  border-block: 1px solid var(--border);
+  gap: 20px;
+}
+.publication footer b {
+  margin-right: auto;
+}
+.publication a:not(.btn, [data-slot]):hover {
+  text-decoration: underline;
+  color: var(--accent);
+}
+.essay {
+  padding: clamp(44px, 7vw, 96px) 0;
+  flex: 1;
+}
+.essay .mt-16:first-child,
+.essay h1:first-child {
+  margin-top: 0;
+}
+.essay h1,
+.account h1 {
+  font: normal clamp(42px, 6vw, 80px)/1.08 Georgia;
+  letter-spacing: -0.05em;
+  margin-bottom: 28px;
+  text-wrap: balance;
+}
+.essay h1:before {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 3px;
+  background: var(--accent);
+  margin: 0 0 26px;
+}
+.essay h1 + p,
+.essay details p {
+  color: var(--muted-foreground);
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.7;
+  max-width: 61ch;
+}
+.essay a:not([data-slot]),
+.workflow a {
+  color: var(--accent);
+  font-weight: 500;
+}
+.essay details {
+  border-top: 1px solid var(--border);
+  padding: 20px 0;
+}
+.essay summary {
+  font: 22px Georgia;
+}
+.essay details p {
+  margin-top: 14px;
+}
+.essay li::marker {
+  color: var(--accent);
+}
+.essay li {
+  list-style: "–  ";
+  margin-left: 16px;
+}
+.essay .grid > div:nth-child(2) [data-slot="button"] {
+  background: var(--accent);
+  color: white;
+}
+.workflow {
+  background: var(--foreground);
+  color: white;
+  padding: 60px 0;
+}
+.workflow > .wrap {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  padding-inline: 4%;
+}
+.dm .workflow p {
+  font: 22px/1.5 Georgia;
+}
+.dm .workflow a {
+  color: #ffb899;
+  display: inline-block;
+  margin-top: 16px;
+}
+.account {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow-wrap: anywhere;
+}
+.account aside {
+  background: var(--secondary);
+  padding: 6vh 7vw;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.account aside p {
+  font: clamp(48px, 5vw, 88px)/1 Georgia;
+  letter-spacing: -0.05em;
+}
+.account em,
+.show-password {
+  color: var(--accent);
+}
+.account h1 {
+  font-size: 36px;
+  margin: 12px 0;
+}
+.account input,
+.filters label,
+select {
+  min-height: 46px;
+  background: white;
+  border-radius: 7px;
+  border: 1px solid var(--input);
+  font-size: 16px;
+}
+.show-password {
+  font-size: 14px;
+  min-height: 44px;
+  margin: 0;
+}
+.heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.filters,
+.queue,
+.meta,
+.drop p {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.tools,
+.filters,
+.queue,
+.outputs {
+  flex-wrap: wrap;
+}
+.stage,
+.tools span {
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 5px 9px;
+  width: fit-content;
+  text-transform: capitalize;
+}
+.stage {
+  color: var(--info);
+  background: #eef4fa;
+}
+.stage[data-state="completed"] {
+  color: var(--success);
+  background: #edf5ec;
+}
+.stage[data-state="failed"] {
+  color: var(--destructive);
+  background: #fff0ed;
+}
+.filters {
+  margin: 28px 0 20px;
+}
+.filters label {
+  padding: 0 14px;
+  flex: 1;
+  max-width: 540px;
+  min-width: 0;
+}
+.filters input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+}
+select {
+  padding: 0 12px;
+}
+.reader {
+  max-width: 960px;
+  margin: auto;
+}
+.reader h1 {
+  font-size: clamp(30px, 3vw, 44px);
+  margin: 28px 0 12px;
+}
+.tools {
+  gap: 10px;
+  margin: 16px 0;
+}
+.reader [role="alert"] {
+  color: var(--destructive);
+}
+.outputs {
+  position: sticky;
+  top: 0;
+  background: var(--background);
+  z-index: 2;
+  gap: 0 18px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.outputs button {
+  min-height: 44px;
+  font-size: 15px;
+  border-bottom: 2px solid transparent;
+}
+.outputs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.outputs button:last-child {
+  margin-left: auto;
+}
+.prose {
+  margin-top: 18px;
+  padding: clamp(20px, 5vw, 72px);
+  font:
+    18px/1.8 var(--font-lora),
+    Georgia,
+    serif;
+  animation: appear 0.22s both;
+}
+.prose > * {
+  max-width: 66ch;
+  margin: auto;
+}
+.prose > * + * {
+  margin-top: 1.1em;
+}
+.prose :is(h1, h2, h3) {
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+.prose :is(ul, ol) {
+  padding-left: 22px;
+  list-style: revert;
+}
+.prose li::marker {
+  color: var(--accent);
+}
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 12px 20px;
+  background: var(--wash);
+}
+.prose :is(table, pre) {
+  display: block;
+  overflow: auto;
+  font:
+    15px/1.6 var(--font-geist-sans),
+    sans-serif;
+}
+.prose :is(th, td) {
+  padding: 9px;
+  border: 1px solid var(--border);
+}
+.prose a {
+  text-decoration: underline;
+}
+.deck {
+  text-align: center;
+}
+.face {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  padding: 40px 0;
+  font-size: 22px;
+}
+.face small {
+  font:
+    16px var(--font-geist-sans),
+    sans-serif;
+  color: var(--accent);
+}
+.deck .tools {
+  justify-content: space-between;
+}
+.face span,
+.face strong,
+.notice {
+  animation: appear 0.18s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (max-width: 900px) {
+  .account {
+    display: block;
+  }
+  .account aside {
+    display: none;
+  }
+  .bar nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .bar,
+  .dm .bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 14px 0;
+    gap: 12px 6px;
+  }
+  .bar nav,
+  .dm .bar nav {
+    display: flex;
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 14px;
+  }
+  .bar nav a {
+    padding: 8px 0;
+  }
+  .bar .brand,
+  .dm .bar .brand {
+    font-size: 21px;
+    gap: 3px;
+  }
+  .bar .brand svg {
+    width: 24px;
+  }
+  .bar .actions,
+  .dm .bar .actions {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .bar .btn,
+  .dm .bar .btn {
+    font-size: 14px;
+    padding: 0 9px;
+  }
+  .workflow > .wrap {
+    display: block;
+  }
+  .workflow p {
+    margin-top: 24px !important;
+  }
+  .drop {
+    flex-direction: column;
+    text-align: center;
+    gap: 14px;
+  }
+  .drop button {
+    margin: 0;
+  }
+  .filters label {
+    flex-basis: 100%;
+  }
+  .outputs {
+    position: static;
+  }
+  .prose {
+    font-size: 17px;
+  }
+}
+@media (max-width: 365px) {
+  .bar .actions .btn,
+  .dm .bar .actions .btn {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .bar .brand,
+  .dm .bar .brand {
+    font-size: 19px;
+  }
+  .dm .rail {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm .copy p,
+  .dm .copy .actions {
+    animation: none !important;
+  }
+}
+
+.source-search {
+  font:
+    16px var(--font-geist-sans),
+    sans-serif;
+}
+.source-search input {
+  width: min(100%, 260px);
+  border: 1px solid var(--input);
+  padding: 10px;
+  border-radius: 7px;
+}
+.prose mark {
+  background: #ffd5b7;
+  color: var(--foreground);
+}
+.filters input::placeholder,
+.source-search input::placeholder {
+  color: var(--muted-foreground);
+}
+@media (max-width: 760px) {
+  .reader .tools select {
+    flex: 1;
+    min-width: 0;
+  }
+  .reader .tools button:first-child {
+    width: 100%;
   }
 }

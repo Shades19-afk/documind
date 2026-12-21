@@ -4,6 +4,8 @@ import { Geist, Lora } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
 import { AuthProvider } from "@/lib/auth/context";
 import "./globals.css";
+import "./studio.css";
+import "./publication.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

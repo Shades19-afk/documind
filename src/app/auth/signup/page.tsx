@@ -12,7 +12,9 @@ export default function SignupPage() {
   const { user, loading, signUp } = useAuth();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!loading && user && !confirmationEmail) {
@@ -23,7 +25,9 @@ export default function SignupPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
-        <p className="text-sm text-muted-foreground">Loading your account…</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading your account…
+        </p>
       </div>
     );
   }
@@ -41,8 +45,11 @@ export default function SignupPage() {
                 </h1>
                 <p className="text-sm leading-6 text-muted-foreground">
                   We&apos;ve sent a verification link to{" "}
-                  <span className="font-medium text-foreground">{confirmationEmail}</span>.
-                  Click it to activate your account, then come back and sign in.
+                  <span className="font-medium text-foreground">
+                    {confirmationEmail}
+                  </span>
+                  . Click it to activate your account, then come back and sign
+                  in.
                 </p>
               </div>
 
@@ -66,29 +73,30 @@ export default function SignupPage() {
               try {
                 await signUp(email, password, displayName);
                 setConfirmationEmail(email);
-              } catch (error: any) {
-                try {
-                  // preserve raw error for debugging
-                  // eslint-disable-next-line no-console
-                  console.error('[auth-signup] REAL AUTH ERROR OBJECT:', error);
-                  // eslint-disable-next-line no-console
-                  console.error('[auth-signup] error type:', error?.constructor?.name);
-                  // eslint-disable-next-line no-console
-                  console.error('[auth-signup] error message:', error instanceof Error ? error.message : String(error));
-                  if (error instanceof Error) {
-                    // eslint-disable-next-line no-console
-                    console.error('[auth-signup] error stack:', error.stack);
-                  }
-                } catch (e) {}
-
-                // Friendly mapping for known Supabase rate-limit error
+              } catch (cause) {
+                const error = cause as {
+                  code?: string;
+                  error?: { code?: string };
+                  status?: number;
+                  statusCode?: number;
+                  message?: string;
+                };
                 const code = error?.code ?? error?.error?.code ?? null;
                 const status = error?.status ?? error?.statusCode ?? null;
 
-                if (code === 'over_email_send_rate_limit' || status === 429 || /rate limit/i.test(String(error?.message ?? '')) ) {
-                  setErrorMessage('Too many signup attempts. Please wait a few minutes before trying again.');
+                if (
+                  code === "over_email_send_rate_limit" ||
+                  status === 429 ||
+                  /rate limit/i.test(String(error?.message ?? ""))
+                ) {
+                  setErrorMessage(
+                    "Too many attempts. Please wait a few minutes before trying again.",
+                  );
                 } else {
-                  const message = error instanceof Error ? error.message : 'Unable to create account.';
+                  const message =
+                    error instanceof Error
+                      ? error.message
+                      : "Unable to create account.";
                   setErrorMessage(message);
                 }
               } finally {
@@ -98,7 +106,10 @@ export default function SignupPage() {
           />
         )}
         <div className="mt-4 text-center text-sm text-muted-foreground">
-          <Link href="/" className="text-accent transition hover:text-accent/80">
+          <Link
+            href="/"
+            className="text-accent transition hover:text-accent/80"
+          >
             Back to home
           </Link>
         </div>
