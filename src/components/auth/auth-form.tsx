@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Brand } from "@/components/editorial";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,11 @@ import { Card, CardContent } from "@/components/ui/card";
 
 interface AuthFormProps {
   mode: "login" | "signup";
-  onSubmit: (email: string, password: string, displayName?: string) => Promise<void>;
+  onSubmit: (
+    email: string,
+    password: string,
+    displayName?: string,
+  ) => Promise<void>;
   errorMessage?: string | null;
   isSubmitting?: boolean;
 }
@@ -19,6 +24,7 @@ export function AuthForm({
   errorMessage,
   isSubmitting = false,
 }: AuthFormProps) {
+  const [visible, setVisible] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -33,9 +39,11 @@ export function AuthForm({
     <Card className="border-border bg-card">
       <CardContent className="p-6 sm:p-8">
         <div className="space-y-2">
-          <p className="text-sm font-medium text-accent">DocuMind</p>
+          <Brand />
           <h1 className="font-serif text-2xl font-semibold text-foreground">
-            {mode === "login" ? "Welcome back" : "Create your DocuMind workspace"}
+            {mode === "login"
+              ? "Welcome back"
+              : "Create your DocuMind workspace"}
           </h1>
           <p className="text-sm text-muted-foreground">{helperText}</p>
         </div>
@@ -51,6 +59,7 @@ export function AuthForm({
             <label className="block text-sm text-foreground">
               <span className="mb-2 block">Display name</span>
               <input
+                autoComplete="nickname"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 placeholder="Jordan Lee"
@@ -62,6 +71,7 @@ export function AuthForm({
           <label className="block text-sm text-foreground">
             <span className="mb-2 block">Email address</span>
             <input
+              autoComplete="email"
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -74,7 +84,10 @@ export function AuthForm({
           <label className="block text-sm text-foreground">
             <span className="mb-2 block">Password</span>
             <input
-              type="password"
+              autoComplete={
+                mode === "login" ? "current-password" : "new-password"
+              }
+              type={visible ? "text" : "password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -84,8 +97,19 @@ export function AuthForm({
             />
           </label>
 
+          <button
+            className="show-password"
+            type="button"
+            aria-pressed={visible}
+            onClick={() => setVisible(!visible)}
+          >
+            {visible ? "Hide" : "Show"} password
+          </button>
           {errorMessage ? (
-            <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
+            <p
+              role="alert"
+              className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground"
+            >
               {errorMessage}
             </p>
           ) : null}
@@ -95,8 +119,10 @@ export function AuthForm({
             className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
             disabled={isSubmitting}
           >
-            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {submitLabel}
+            {isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            {isSubmitting ? "Please wait…" : submitLabel}
           </Button>
         </form>
 

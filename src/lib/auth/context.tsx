@@ -57,13 +57,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       signIn: async (email, password) => {
         // Log client state for debugging
-        // eslint-disable-next-line no-console
         console.log('[auth-context] signIn called. Client exists:', !!client);
         
         if (!client) {
           // Debug log: client missing at runtime
           try {
-            // eslint-disable-next-line no-console
             console.error(
               '[auth] signIn called but Supabase client is null. NEXT_PUBLIC_SUPABASE_URL present:',
               !!process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -72,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               'publishable present:',
               !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
             );
-          } catch (e) {}
+          } catch {}
           throw new Error(
             `[auth] Supabase client missing at runtime. NEXT_PUBLIC_SUPABASE_URL=${!!process.env.NEXT_PUBLIC_SUPABASE_URL}, NEXT_PUBLIC_SUPABASE_ANON_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}`,
           );
@@ -80,7 +78,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const response = await client.auth.signInWithPassword({ email, password });
         
-        // eslint-disable-next-line no-console
         console.log('[auth-context] signIn response:', { error: response.error?.message, user: response.data?.user?.id });
 
         if (response.error) {
@@ -89,13 +86,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       signUp: async (email, password, displayName) => {
         // Log client state for debugging
-        // eslint-disable-next-line no-console
         console.log('[auth-context] signUp called. Client exists:', !!client);
         
         if (!client) {
           // Debug log: client missing at runtime
           try {
-            // eslint-disable-next-line no-console
             console.error(
               '[auth] signUp called but Supabase client is null. NEXT_PUBLIC_SUPABASE_URL present:',
               !!process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -104,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               'publishable present:',
               !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
             );
-          } catch (e) {}
+          } catch {}
           throw new Error(
             `[auth] Supabase client missing at runtime. NEXT_PUBLIC_SUPABASE_URL=${!!process.env.NEXT_PUBLIC_SUPABASE_URL}, NEXT_PUBLIC_SUPABASE_ANON_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}`,
           );
@@ -120,7 +115,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           },
         });
 
-        // eslint-disable-next-line no-console
         console.log('[auth-context] signUp response:', { error: response.error?.message, user: response.data?.user?.id });
         
         if (response.error) {
