@@ -16,8 +16,17 @@ export async function GET(
   const document = await getDocumentForUser(authenticated.user.id, id);
 
   if (!document) {
-    return NextResponse.json({ error: "Document not found." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Document not found." },
+      {
+        status: 404,
+        headers: { "Cache-Control": "private, no-store" },
+      },
+    );
   }
 
-  return NextResponse.json({ document });
+  return NextResponse.json(
+    { document },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }

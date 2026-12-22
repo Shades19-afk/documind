@@ -223,6 +223,22 @@ function buildProcessedDocument(document: FallbackDocumentRecord) {
   };
 }
 
+function buildFallbackDocumentView(
+  document: FallbackDocumentRecord,
+  includeExtractedText: boolean,
+  includeStudyPackage: boolean,
+) {
+  const processed = buildProcessedDocument(document);
+  return {
+    ...processed,
+    extractedText: includeExtractedText ? processed.extractedText : undefined,
+    summary: includeStudyPackage ? processed.summary : "",
+    overview: includeStudyPackage ? processed.overview : undefined,
+    keyPoints: includeStudyPackage ? processed.keyPoints : undefined,
+    studyPackage: includeStudyPackage ? processed.studyPackage : undefined,
+  };
+}
+
 async function getDocumentRelations(documentIds: string[]) {
   const supabase = createSupabaseServiceRoleClient();
 
@@ -678,15 +694,27 @@ export async function processDocumentText(documentId: string, extractedText: str
   }
 }
 
-export async function getDocumentsForUser(userId: string) {
+export async function getDocumentsForUser(
+  userId: string,
+  includeExtractedText = true,
+  includeStudyPackage = true,
+) {
   const supabase = createSupabaseServiceRoleClient();
 
   try {
-    const documentsResponse = await supabase
-      .from("documents")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
+    const documentsResponse = includeExtractedText
+      ? await supabase
+          .from("documents")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+      : await supabase
+          .from("documents")
+          .select(
+            "id, user_id, filename, mime_type, size_bytes, status, page_count, error_message, generation_status, generation_error_message, created_at, updated_at",
+          )
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
 
     if (documentsResponse.error) {
       throw documentsResponse.error;
@@ -697,14 +725,24 @@ export async function getDocumentsForUser(userId: string) {
     const mergedFallbackDocuments = fallbackDocuments.filter((document) => !documents.some((item) => item.id === document.id));
 
     if (documents.length === 0) {
-      return mergedFallbackDocuments.map(buildProcessedDocument);
+      return mergedFallbackDocuments.map((document) =>
+        buildFallbackDocumentView(
+          document,
+          includeExtractedText,
+          includeStudyPackage,
+        ),
+      );
     }
 
-    const { summaries, notes, flashcards } = await getDocumentRelations(documents.map((document) => document.id));
+    const { summaries, notes, flashcards } = includeStudyPackage
+      ? await getDocumentRelations(documents.map((document) => document.id))
+      : { summaries: [], notes: [], flashcards: [] };
 
     const databaseDocuments = documents.map((document) => {
       const summary = summaries.find((item) => item.document_id === document.id) ?? null;
-      const studyPackage = normalizeDocumentSummary(summary);
+      const studyPackage = includeStudyPackage
+        ? normalizeDocumentSummary(summary)
+        : null;
       const documentNotes = notes.filter((item) => item.document_id === document.id);
       const documentCards = flashcards.filter((item) => item.document_id === document.id);
 
@@ -715,12 +753,14 @@ export async function getDocumentsForUser(userId: string) {
         sizeBytes: document.size_bytes,
         status: document.status,
         pageCount: document.page_count,
-        extractedText: ensureText(document.extracted_text) ?? undefined,
+        extractedText: includeExtractedText
+          ? ensureText(document.extracted_text) ?? undefined
+          : undefined,
         chunks: [],
         errorMessage: document.error_message ?? undefined,
         uploadedAt: document.created_at,
         updatedAt: document.updated_at,
-        summary: studyPackage?.summary ?? "Your document is being prepared for AI summaries, study notes, and flashcards.",
+        summary: studyPackage?.summary ?? "",
         overview: studyPackage?.overview,
         keyPoints: studyPackage?.keyPoints,
         studyPackage: studyPackage ? mapStudyPackage(studyPackage, documentNotes, documentCards) : undefined,
@@ -729,7 +769,16 @@ export async function getDocumentsForUser(userId: string) {
       };
     });
 
-    const combinedDocuments = [...databaseDocuments, ...mergedFallbackDocuments.map(buildProcessedDocument)];
+    const combinedDocuments = [
+      ...databaseDocuments,
+      ...mergedFallbackDocuments.map((document) =>
+        buildFallbackDocumentView(
+          document,
+          includeExtractedText,
+          includeStudyPackage,
+        ),
+      ),
+    ];
 
     return combinedDocuments.sort((left, right) => right.uploadedAt.localeCompare(left.uploadedAt));
   } catch (error) {
@@ -737,13 +786,155 @@ export async function getDocumentsForUser(userId: string) {
       throw error;
     }
 
-    return getFallbackDocumentsForUser(userId).map(buildProcessedDocument);
+    return getFallbackDocumentsForUser(userId).map((document) =>
+      buildFallbackDocumentView(
+        document,
+        includeExtractedText,
+        includeStudyPackage,
+      ),
+    );
   }
 }
 
 export async function getDocumentForUser(userId: string, documentId: string) {
-  const documents = await getDocumentsForUser(userId);
-  return documents.find((document) => document.id === documentId) ?? null;
+  const supabase = createSupabaseServiceRoleClient();
+
+  try {
+    const response = await supabase
+      .from("documents")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("id", documentId)
+      .maybeSingle();
+
+    if (response.error) {
+      throw response.error;
+    }
+
+    if (!response.data) {
+      return null;
+    }
+
+    const document = response.data as DatabaseDocument;
+    const { summaries, notes, flashcards } = await getDocumentRelations([
+      documentId,
+    ]);
+    const studyPackage = normalizeDocumentSummary(
+      summaries.find((item) => item.document_id === documentId) ?? null,
+    );
+
+    return {
+      id: document.id,
+      filename: document.filename,
+      mimeType: document.mime_type,
+      sizeBytes: document.size_bytes,
+      status: document.status,
+      pageCount: document.page_count,
+      extractedText: ensureText(document.extracted_text) ?? undefined,
+      chunks: [],
+      errorMessage: document.error_message ?? undefined,
+      uploadedAt: document.created_at,
+      updatedAt: document.updated_at,
+      summary:
+        studyPackage?.summary ??
+        "Your document is being prepared for AI summaries, study notes, and flashcards.",
+      overview: studyPackage?.overview,
+      keyPoints: studyPackage?.keyPoints,
+      studyPackage: studyPackage
+        ? mapStudyPackage(
+            studyPackage,
+            notes.filter((item) => item.document_id === documentId),
+            flashcards.filter((item) => item.document_id === documentId),
+          )
+        : undefined,
+      generationStatus:
+        document.generation_status ?? (studyPackage ? "completed" : "idle"),
+      generationErrorMessage:
+        document.generation_error_message ?? undefined,
+    };
+  } catch (error) {
+    if (!isMissingDocumentTableError(error)) {
+      throw error;
+    }
+
+    const fallback = getFallbackDocument(documentId);
+    return fallback?.userId === userId
+      ? buildProcessedDocument(fallback)
+      : null;
+  }
+}
+
+export async function getStudyPackagesForUser(
+  userId: string,
+  documentId?: string,
+) {
+  const supabase = createSupabaseServiceRoleClient();
+  const studyPackages: Record<string, StudyPackage> = {};
+
+  try {
+    let query = supabase.from("documents").select("id").eq("user_id", userId);
+    if (documentId) query = query.eq("id", documentId);
+    const documentsResponse = await query;
+
+    if (documentsResponse.error) {
+      throw documentsResponse.error;
+    }
+
+    const documentIds = (documentsResponse.data ?? []).map(
+      (document) => document.id,
+    );
+    if (documentIds.length) {
+      const { summaries, notes, flashcards } =
+        await getDocumentRelations(documentIds);
+
+      for (const id of documentIds) {
+        const summary = normalizeDocumentSummary(
+          summaries.find((item) => item.document_id === id) ?? null,
+        );
+        if (!summary) continue;
+
+        studyPackages[id] = mapStudyPackage(
+          summary,
+          notes.filter((item) => item.document_id === id),
+          flashcards.filter((item) => item.document_id === id),
+        );
+      }
+    }
+
+    const fallbackDocuments = documentId
+      ? [getFallbackDocument(documentId)].filter(
+          (document): document is FallbackDocumentRecord =>
+            Boolean(document && document.userId === userId),
+        )
+      : getFallbackDocumentsForUser(userId);
+
+    for (const document of fallbackDocuments) {
+      if (document.studyPackage) {
+        studyPackages[document.id] = document.studyPackage;
+      }
+    }
+
+    return studyPackages;
+  } catch (error) {
+    if (!isMissingDocumentTableError(error)) {
+      throw error;
+    }
+
+    const fallbackDocuments = documentId
+      ? [getFallbackDocument(documentId)].filter(
+          (document): document is FallbackDocumentRecord =>
+            Boolean(document && document.userId === userId),
+        )
+      : getFallbackDocumentsForUser(userId);
+
+    for (const document of fallbackDocuments) {
+      if (document.studyPackage) {
+        studyPackages[document.id] = document.studyPackage;
+      }
+    }
+
+    return studyPackages;
+  }
 }
 
 export async function getDocumentStatusForUser(userId: string, documentId: string) {
@@ -805,6 +996,85 @@ export async function getDocumentStatusForUser(userId: string, documentId: strin
       chunkCount: 0,
       updatedAt: record.updatedAt,
     };
+  }
+}
+
+export async function getDocumentStatusesForUser(
+  userId: string,
+  documentIds: string[],
+) {
+  if (documentIds.length === 0) {
+    return [];
+  }
+
+  const supabase = createSupabaseServiceRoleClient();
+
+  try {
+    const documentResponse = await supabase
+      .from("documents")
+      .select("id, status, error_message, page_count, updated_at")
+      .eq("user_id", userId)
+      .in("id", documentIds);
+
+    if (documentResponse.error) {
+      throw documentResponse.error;
+    }
+
+    const documents = documentResponse.data ?? [];
+    if (documents.length === 0) {
+      return [];
+    }
+
+    const attemptsResponse = await supabase
+      .from("processing_states")
+      .select("document_id, attempts, updated_at")
+      .in(
+        "document_id",
+        documents.map((document) => document.id),
+      )
+      .order("updated_at", { ascending: false });
+
+    if (attemptsResponse.error) {
+      throw attemptsResponse.error;
+    }
+
+    const attemptsByDocument = new Map<string, number>();
+    for (const state of attemptsResponse.data ?? []) {
+      if (!attemptsByDocument.has(state.document_id)) {
+        attemptsByDocument.set(state.document_id, state.attempts);
+      }
+    }
+
+    return documents.map((document) => ({
+      documentId: document.id,
+      status: document.status,
+      attempts: attemptsByDocument.get(document.id) ?? 0,
+      errorMessage: document.error_message ?? undefined,
+      pageCount: document.page_count,
+      chunkCount: 0,
+      updatedAt: document.updated_at,
+    }));
+  } catch (error) {
+    if (!isMissingDocumentTableError(error)) {
+      throw error;
+    }
+
+    return documentIds.flatMap((documentId) => {
+      const record = getFallbackDocument(documentId);
+      if (!record || record.userId !== userId) {
+        return [];
+      }
+
+      return [{
+        documentId: record.id,
+        status: record.status,
+        attempts: record.attempts,
+        errorMessage: record.errorMessage ?? undefined,
+        pageCount: record.pageCount,
+        chunkCount: 0,
+        updatedAt: record.updatedAt,
+      }];
+    });
   }
 }
 

@@ -75,3 +75,18 @@ const serif = DM_Serif_Display({ weight: '400', subsets: ['latin'], variable: '-
 const sans  = DM_Sans({ subsets: ['latin'], variable: '--font-sans' })
 const mono  = DM_Mono({ weight: ['400', '500'], subsets: ['latin'], variable: '--font-mono' })
 ```
+
+## Optional support payments
+
+Support contributions are voluntary, and all DocuMind features remain free.
+Payment actions on `/support` stay hidden unless a valid destination is
+configured:
+
+- `SUPPORT_UPI_ID` — the verified UPI ID that should receive contributions.
+- `SUPPORT_PAYMENT_URL` — an absolute HTTPS checkout URL. A `{amount}` token
+  in the URL is replaced with the selected whole-rupee amount.
+
+Set either or both values in the server environment before running/building the
+app. The UPI ID and checkout URL are visible to visitors when enabled, so only
+use public payment destinations; never put payment secrets in these values.
+No payment is simulated or recorded by DocuMind.

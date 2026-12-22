@@ -89,6 +89,35 @@ export interface UserDocumentsResponse {
   documents: ProcessedDocument[];
 }
 
+const DOCUMENT_LIST_TIMEOUT_MS = 12_000;
+
+export async function getUserDocuments() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), DOCUMENT_LIST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch("/api/documents", {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      await parseError(response);
+    }
+
+    const data = (await response.json()) as UserDocumentsResponse;
+    return data.documents;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("Loading your documents took too long. Please try again.");
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function buildSummary(text?: string) {
   if (!text) {
     return "Your document is being prepared for AI summaries, study notes, and flashcards.";
@@ -169,7 +198,9 @@ export async function uploadPdf(file: File) {
 }
 
 export async function getDocumentStatus(documentId: string) {
-  const response = await fetch(`/api/documents/${documentId}/status`);
+  const response = await fetch(`/api/documents/${documentId}/status`, {
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     await parseError(response);
@@ -178,19 +209,30 @@ export async function getDocumentStatus(documentId: string) {
   return (await response.json()) as StatusResponse;
 }
 
-export async function getUserDocuments() {
-  const response = await fetch("/api/documents");
+export async function getDocumentStatuses(documentIds: string[]) {
+  if (documentIds.length === 0) {
+    return [];
+  }
+
+  const response = await fetch("/api/documents/status", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ documentIds }),
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     await parseError(response);
   }
 
-  const data = (await response.json()) as UserDocumentsResponse;
+  const data = (await response.json()) as { documents: StatusResponse[] };
   return data.documents;
 }
 
 export async function getDocumentDetails(documentId: string): Promise<ProcessedDocument> {
-  const response = await fetch(`/api/documents/${documentId}`);
+  const response = await fetch(`/api/documents/${documentId}`, {
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     await parseError(response);

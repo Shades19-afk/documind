@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EditorialActions } from "./editorial-actions";
+
 export function Brand() {
   return (
     <Link className="brand" href="/">
@@ -20,14 +22,9 @@ export function Masthead() {
         <nav aria-label="Main">
           <Link href="/#example">Product</Link>
           <Link href="/how-it-works">How it works</Link>
-          <Link href="/pricing">Pricing</Link>
+          <Link href="/support">Support DocuMind</Link>
         </nav>
-        <div className="actions">
-          <Link href="/auth/login">Sign in</Link>
-          <Link className="btn" href="/auth/signup">
-            Get started
-          </Link>
-        </div>
+        <EditorialActions />
       </div>
     </header>
   );
@@ -38,7 +35,7 @@ export function Footer() {
       <b>© 2026 DocuMind</b>
       {Object.entries({
         "how-it-works": "How it works",
-        pricing: "Pricing",
+        support: "Support DocuMind",
         faq: "FAQ",
         about: "About",
         testimonials: "Reader stories",

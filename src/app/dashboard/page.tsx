@@ -8,23 +8,24 @@ import {
   Loader2,
   Plus,
   Library,
-  Layers,
   Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Shelf, Latest } from "@/components/shelf";
 import { Artwork } from "@/components/artwork";
 import { useAuth } from "@/lib/auth/context";
-import { Workspace } from "@/components/workspace";
 import { MAX_PDF_SIZE_BYTES } from "@/lib/processing/validators";
 import { useToast } from "@/components/ui/toast";
+import {
+  getCachedDocument,
+  updateCachedDocument,
+  useDocumentQuery,
+} from "@/lib/document-query";
 
 import { getFriendlyGenerationMessage } from "@/lib/ai/errors";
 import {
   formatBytes,
-  getDocumentDetails,
   getDocumentStatus,
-  getUserDocuments,
   ProcessedDocument,
   uploadPdf,
 } from "@/lib/processing-client";
@@ -38,18 +39,29 @@ interface UploadItem {
   errorMessage?: string;
 }
 
+const STATUS_POLL_INTERVAL_MS = 5_000;
+
 export default function DashboardPage() {
   const { pushToast } = useToast();
+  const { user } = useAuth();
+  const {
+    documents,
+    documentsLoaded,
+    isLoading,
+    isRefreshing,
+    error: loadError,
+    refresh,
+    loadDetails,
+  } = useDocumentQuery(user?.id ?? null);
   const [pending, select] = useState<File[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [documents, setDocuments] = useState<ProcessedDocument[]>([]);
   const [uploadMessage, setUploadMessage] = useState(
     "Drop a PDF here or browse to add new documents to your workspace.",
   );
   const [isDragging, setIsDragging] = useState(false);
   const [activeUploads, setActiveUploads] = useState<UploadItem[]>([]);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mounted = useRef(true);
 
   const stats = useMemo(
     () => ({
@@ -66,52 +78,35 @@ export default function DashboardPage() {
     [documents],
   );
 
-  const latest = [...documents].sort(
-    (a, b) => Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt),
-  )[0];
-  const { user } = useAuth();
+  const latest = documents[0];
   const name =
     typeof user?.user_metadata?.display_name === "string"
       ? user.user_metadata.display_name.trim()
       : "";
 
   useEffect(() => {
-    let mounted = true;
-
-    (async () => {
-      try {
-        const nextDocuments = await getUserDocuments();
-        if (!mounted) {
-          return;
-        }
-
-        setDocuments(nextDocuments);
-        setErrorMessage(null);
-      } catch (error) {
-        if (!mounted) {
-          return;
-        }
-
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Unable to load your documents.";
-        setErrorMessage(message);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-
+    mounted.current = true;
     return () => {
-      mounted = false;
+      mounted.current = false;
     };
   }, []);
 
   const pollDocumentStatus = async (documentId: string, uploadId: string) => {
+    if (!mounted.current) return;
     try {
       const status = await getDocumentStatus(documentId);
 
       if (status.status === "uploading" || status.status === "processing") {
+        const document = user
+          ? getCachedDocument(user.id, documentId)
+          : undefined;
+        if (user && document) {
+          updateCachedDocument(user.id, {
+            ...document,
+            status: status.status,
+            updatedAt: status.updatedAt,
+          });
+        }
         setActiveUploads((current) =>
           current.map((item) =>
             item.id === uploadId
@@ -125,17 +120,15 @@ export default function DashboardPage() {
 
         window.setTimeout(() => {
           void pollDocumentStatus(documentId, uploadId);
-        }, 1500);
+        }, STATUS_POLL_INTERVAL_MS);
         return;
       }
 
       if (status.status === "completed") {
-        const details = await getDocumentDetails(documentId);
-
-        setDocuments((current) => [
-          details,
-          ...current.filter((item) => item.id !== details.id),
-        ]);
+        const details = await loadDetails(documentId, true);
+        if (!details) {
+          throw new Error("Unable to load the completed document.");
+        }
         setActiveUploads((current) =>
           current.map((item) =>
             item.id === uploadId
@@ -172,18 +165,17 @@ export default function DashboardPage() {
       const failureMessage =
         status.errorMessage ||
         "Processing failed. Please retry from the library.";
-      setDocuments((current) =>
-        current.map((item) =>
-          item.id === documentId
-            ? {
-                ...item,
-                status: "failed",
-                errorMessage: failureMessage,
-                updatedAt: status.updatedAt,
-              }
-            : item,
-        ),
-      );
+      const document = user
+        ? getCachedDocument(user.id, documentId)
+        : undefined;
+      if (user && document) {
+        updateCachedDocument(user.id, {
+          ...document,
+          status: "failed",
+          errorMessage: failureMessage,
+          updatedAt: status.updatedAt,
+        });
+      }
       setActiveUploads((current) =>
         current.map((item) =>
           item.id === uploadId
@@ -201,6 +193,7 @@ export default function DashboardPage() {
         variant: "error",
       });
     } catch (error) {
+      if (!mounted.current) return;
       const message =
         error instanceof Error
           ? error.message
@@ -232,12 +225,12 @@ export default function DashboardPage() {
     );
 
     if (pdfFiles.length === 0) {
-      setErrorMessage("Please upload PDF files to continue.");
+      setUploadError("Please upload PDF files to continue.");
       setUploadMessage("Please upload PDF files to continue.");
       return;
     }
 
-    setErrorMessage(null);
+    setUploadError(null);
     setUploadMessage(
       `Uploading ${pdfFiles.length} document${pdfFiles.length > 1 ? "s" : ""}...`,
     );
@@ -271,10 +264,7 @@ export default function DashboardPage() {
           generationStatus: "idle",
         };
 
-        setDocuments((current) => [
-          draftDocument,
-          ...current.filter((item) => item.id !== draftDocument.id),
-        ]);
+        if (user) updateCachedDocument(user.id, draftDocument);
         setActiveUploads((current) =>
           current.map((item) =>
             item.id === uploadId
@@ -297,7 +287,7 @@ export default function DashboardPage() {
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Upload failed.";
-        setErrorMessage(message);
+        setUploadError(message);
         setActiveUploads((current) =>
           current.map((item) =>
             item.id === uploadId
@@ -347,22 +337,22 @@ export default function DashboardPage() {
         file.size <= MAX_PDF_SIZE_BYTES,
     );
     if (valid.length) select(valid);
-    setErrorMessage(
+    setUploadError(
       valid.length === files.length
         ? null
         : "Some files were skipped. Choose PDF files up to 25 MB each.",
     );
   }
   return (
-    <Workspace documents={documents} title="Dashboard">
+    <>
       <div className="welcome">
         <div>
           <h1>Welcome back{name ? ", " + name : ""}</h1>
           <p>
-            {loading
+            {isLoading
               ? "Loading your library…"
               : stats.needsReview
-                ? "Some documents need your attention. Review them in My documents."
+                ? "Some documents need your attention. Review them in My Library."
                 : stats.total
                   ? "Pick up where you left off or add a new PDF."
                   : "Start with a PDF or explore the sample document."}
@@ -425,14 +415,17 @@ export default function DashboardPage() {
               Upload {pending.length} {pending.length === 1 ? "PDF" : "PDFs"}
             </Button>
           )}
-          {errorMessage && (
+          {uploadError && (
             <p role="alert" className="text-destructive mt-4">
-              {errorMessage}
+              {uploadError}
             </p>
           )}
           <div role="status">
             {activeUploads.length > 0 && (
-              <p className="mt-4">{uploadMessage}</p>
+              <div className="upload-queue-heading">
+                <p>{uploadMessage}</p>
+                <Link href="/documents?tab=all">Review uploads</Link>
+              </div>
             )}
             {activeUploads.map((item) => (
               <div key={item.id} className="queue">
@@ -474,49 +467,46 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
-        {loading ? (
-          <div className="animate-pulse bg-muted rounded-lg" />
+        <Latest doc={latest} loading={isLoading} />
+      </div>
+      <div className="metrics" aria-label="Workspace statistics">
+        {documentsLoaded ? (
+          <>
+            <span>
+              <Library />
+              {stats.total} {stats.total === 1 ? "document" : "documents"}
+            </span>
+            <span>
+              <CheckCircle2 />
+              {stats.ready} ready
+            </span>
+            <span>
+              <Clock />
+              {stats.processing} processing
+            </span>
+            <span>
+              <CircleAlert />
+              {stats.needsReview} to review
+            </span>
+          </>
+        ) : loadError ? (
+          <span className="metric-loading" role="status">
+            Statistics unavailable
+          </span>
         ) : (
-          <Latest doc={latest} />
+          <span className="metric-loading" role="status">
+            Loading workspace statistics…
+          </span>
         )}
       </div>
-      {!loading && (
-        <div className="metrics">
-          <span>
-            <Library />
-            {stats.total} {stats.total === 1 ? "document" : "documents"}
-          </span>
-          <span>
-            <CheckCircle2 />
-            {stats.ready} ready
-          </span>
-          <span>
-            <Clock />
-            {stats.processing} processing
-          </span>
-          <span>
-            <Layers />
-            {documents.reduce(
-              (n, d) => n + (d.studyPackage?.flashcards?.length ?? 0),
-              0,
-            )}{" "}
-            flashcards
-          </span>
-          <span>
-            <CircleAlert />
-            {stats.needsReview} to review
-          </span>
-        </div>
-      )}
-      {loading ? (
-        <div className="animate-pulse h-32 bg-muted" />
-      ) : (
-        <Shelf docs={documents} recent />
-      )}
-      <p className="meta mt-5">
-        {!loading && !errorMessage && "Secure syncing enabled · "}
-        <Link href="/documents">Review uploads</Link>
-      </p>
-    </Workspace>
+      <Shelf
+        docs={documents}
+        recent
+        loading={isLoading && !documentsLoaded}
+        refreshing={isRefreshing}
+        errorMessage={loadError}
+        onRetry={() => void refresh()}
+      />
+    </>
   );
 }

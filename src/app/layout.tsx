@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Geist, Lora } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
 import { AuthProvider } from "@/lib/auth/context";
+import { WorkspaceShell } from "@/components/workspace-shell";
 import "./globals.css";
 import "./studio.css";
 import "./publication.css";
@@ -55,7 +56,9 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${geistSans.variable} ${lora.variable} antialiased`}>
         <AuthProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <WorkspaceShell>{children}</WorkspaceShell>
+          </ToastProvider>
         </AuthProvider>
       </body>
     </html>

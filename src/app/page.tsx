@@ -19,7 +19,7 @@ export default function DocuMindLanding() {
               you can study from.
             </p>
             <div className="actions">
-              <Link href="/dashboard" className="btn primary">
+              <Link href="/dashboard#upload-center" className="btn primary">
                 <svg viewBox="0 0 24 24">
                   <path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5" />
                 </svg>

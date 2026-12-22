@@ -95,28 +95,23 @@ function buildFallbackStudyPackage(
 function parseStructuredResponse(text: string): StudyPackage | null {
   const cleaned = text.trim();
   console.error("[DocuMind AI] raw response:", text);
- const unfenced = cleaned
-  .replace(/^```(?:json)?\s*/i, "")
-  .replace(/\s*```$/, "")
-  .trim();
-  
+  const unfenced = cleaned
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  const firstBrace = unfenced.indexOf("{");
+  const lastBrace = unfenced.lastIndexOf("}");
+  const jsonText =
+    firstBrace !== -1 && lastBrace > firstBrace
+      ? unfenced.slice(firstBrace, lastBrace + 1)
+      : unfenced;
+
   let parsed: Record<string, unknown> | null = null;
 
   try {
-    parsed = JSON.parse(unfenced);
+    parsed = JSON.parse(jsonText);
   } catch {
-    const firstBrace = unfenced.indexOf("{");
-    const lastBrace = unfenced.lastIndexOf("}");
-
-    if (firstBrace === -1 || lastBrace <= firstBrace) {
-      return null;
-    }
-
-    try {
-      parsed = JSON.parse(unfenced.slice(firstBrace, lastBrace + 1));
-    } catch {
-      return null;
-    }
+    return null;
   }
 
   if (!parsed || typeof parsed !== "object") {

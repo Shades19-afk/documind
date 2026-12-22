@@ -1,7 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { MotionConfig, motion, LayoutGroup } from "framer-motion";
 import {
   Menu,
@@ -10,11 +16,11 @@ import {
   Library,
   LayoutDashboard,
   CircleHelp,
+  Heart,
   Mail,
   X,
   Search,
   FileText,
-  Layers,
   ChevronRight,
 } from "lucide-react";
 import { Brand } from "./editorial";
@@ -26,10 +32,12 @@ export function Workspace({
   title,
   documents,
   children,
+  onSearch,
 }: {
   title: string;
   documents: Doc[];
   children: ReactNode;
+  onSearch?: (query: string) => void;
 }) {
   const pathname = usePathname(),
     router = useRouter();
@@ -38,6 +46,7 @@ export function Workspace({
   const [collapsed, toggle] = useState(false),
     [query, setQuery] = useState(""),
     [show, setShow] = useState(false);
+  const deferredQuery = useDeferredValue(query);
   const recent = [...documents]
     .sort((a, b) => Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt))
     .slice(0, 3);
@@ -46,7 +55,7 @@ export function Workspace({
       [d.filename, d.summary, d.status]
         .join(" ")
         .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+        .includes(deferredQuery.trim().toLowerCase()),
     )
     .slice(0, 5);
   useEffect(() => {
@@ -93,15 +102,13 @@ export function Workspace({
           {(
             [
               ["/dashboard", "Dashboard", LayoutDashboard],
-              ["/documents", "My documents", Library],
-              ["/documents?filter=Study", "Study materials", Layers],
+              ["/documents?tab=all", "My Library", Library],
             ] as const
           ).map(([url, label, Icon]) => {
             const active =
-              url ===
-              (title === "Study materials"
-                ? "/documents?filter=Study"
-                : pathname);
+              label === "Dashboard"
+                ? pathname === "/dashboard"
+                : pathname === "/documents";
             return (
               <Link
                 key={url}
@@ -133,6 +140,14 @@ export function Workspace({
             </div>
           )}
           <div className="support">
+            <Link
+              title="Support DocuMind"
+              aria-label="Support DocuMind"
+              href="/support"
+            >
+              <Heart />
+              <span>Support DocuMind</span>
+            </Link>
             <Link title="Help" aria-label="Help" href="/faq">
               <CircleHelp />
               <span>Help center</span>
@@ -186,8 +201,8 @@ export function Workspace({
               <Menu />
             </button>
             <div className="crumb">
-              <Link href={title === "Reader" ? "/documents" : "/dashboard"}>
-                {title === "Reader" ? "Documents" : "Workspace"}
+              <Link href={title === "Dashboard" ? "/dashboard" : "/documents"}>
+                {title === "Dashboard" ? "Workspace" : "Library"}
               </Link>
               <ChevronRight />
               {title}
@@ -207,7 +222,9 @@ export function Workspace({
               onSubmit={(e) => {
                 e.preventDefault();
                 setShow(false);
-                router.push("/documents?q=" + encodeURIComponent(query.trim()));
+                router.push(
+                  "/documents?tab=all&q=" + encodeURIComponent(query.trim()),
+                );
               }}
             >
               <Search />
@@ -219,6 +236,7 @@ export function Workspace({
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setShow(true);
+                  onSearch?.(e.target.value);
                 }}
                 onFocus={() => setShow(true)}
               />
@@ -244,7 +262,6 @@ export function Workspace({
                 </section>
               )}
             </form>
-            <UserMenu />
           </header>
           <main>{children}</main>
         </div>

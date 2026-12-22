@@ -1,6 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import {
+  useDeferredValue,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   ArrowUpRight,
   LayoutGrid,
@@ -67,7 +72,30 @@ function Status({ doc }: { doc: Doc }) {
     </span>
   );
 }
-export function Latest({ doc }: { doc?: Doc }) {
+export function Latest({
+  doc,
+  loading = false,
+}: {
+  doc?: Doc;
+  loading?: boolean;
+}) {
+  if (loading) {
+    return (
+      <section className="latest latest-loading" aria-busy="true">
+        <small>Continue reading</small>
+        <div>
+          <span className="skeleton-thumb" />
+          <div>
+            <span className="skeleton-line filename" />
+            <span className="skeleton-line metadata" />
+            <span className="skeleton-line status" />
+          </div>
+        </div>
+        <span className="skeleton-line action" />
+      </section>
+    );
+  }
+
   return (
     <section className="latest">
       <small>{doc ? "Latest document" : "Sample document"}</small>
@@ -98,17 +126,34 @@ export function Shelf({
   docs,
   recent = false,
   initial = "",
-  study = false,
+  tab = "all",
+  loading = false,
+  refreshing = false,
+  errorMessage,
+  onRetry,
+  onExportDocument,
+  onStudyDocument,
+  onSearch,
+  onStudyNeeded,
 }: {
   docs: Doc[];
   recent?: boolean;
   initial?: string;
-  study?: boolean;
+  tab?: "all" | "summaries" | "notes" | "flashcards";
+  loading?: boolean;
+  refreshing?: boolean;
+  errorMessage?: string | null;
+  onRetry?: () => void;
+  onExportDocument?: (document: Doc) => void;
+  onStudyDocument?: (document: Doc) => void;
+  onSearch?: (query: string) => void;
+  onStudyNeeded?: () => void;
 }) {
   const [query, setQuery] = useState(initial),
     [filter, setFilter] = useState("All"),
     [order, sort] = useState("Newest"),
     [override, set] = useState<boolean>();
+  const deferredQuery = useDeferredValue(query);
   const pref = useSyncExternalStore(subscribe, preference, () => false);
   const grid = override ?? pref;
   function view(next: boolean) {
@@ -117,9 +162,29 @@ export function Shelf({
       localStorage.setItem("dm-library", next ? "grid" : "list");
     } catch {}
   }
-  const source = study
-    ? docs.filter((d) => d.studyPackage && d.status === "completed")
-    : docs;
+  const source =
+    tab === "all"
+      ? docs
+      : docs.filter((document) => {
+          if (document.status !== "completed" || !document.studyPackage) {
+            return false;
+          }
+          if (tab === "summaries") {
+            return Boolean(document.studyPackage.summary);
+          }
+          if (tab === "notes") {
+            const p = document.studyPackage;
+            return Boolean(
+              p.studyNotes.length ||
+                p.sectionSummaries.length ||
+                p.keyTakeaways.length ||
+                p.keyPoints.length ||
+                p.importantConcepts.length ||
+                p.importantTopics.length,
+            );
+          }
+          return Boolean(document.studyPackage.flashcards.length);
+        });
   const matches = source
     .filter((d) => {
       const words = [
@@ -128,6 +193,17 @@ export function Shelf({
         d.status,
         d.summary,
         d.generationStatus,
+        d.studyPackage?.studyNotes.join(" "),
+        d.studyPackage?.keyPoints.join(" "),
+        d.studyPackage?.keyTakeaways.join(" "),
+        d.studyPackage?.importantConcepts.join(" "),
+        d.studyPackage?.importantTopics.join(" "),
+        d.studyPackage?.sectionSummaries
+          .map((section) => `${section.heading} ${section.summary}`)
+          .join(" "),
+        d.studyPackage?.flashcards
+          .map((card) => `${card.front} ${card.back}`)
+          .join(" "),
         needsReview(d)
           ? "review tools"
           : d.status === "completed"
@@ -139,7 +215,7 @@ export function Shelf({
         .join(" ")
         .toLowerCase();
       return (
-        words.includes(query.trim().toLowerCase()) &&
+        words.includes(deferredQuery.trim().toLowerCase()) &&
         (filter === "All" ||
           (filter === d.status &&
             (filter !== "completed" || !needsReview(d))) ||
@@ -155,6 +231,10 @@ export function Shelf({
           (Date.parse(b.uploadedAt) - Date.parse(a.uploadedAt)),
     );
   const list = recent ? matches.slice(0, 6) : matches;
+  const queryChanged = (value: string) => {
+    setQuery(value);
+    onSearch?.(value);
+  };
   return (
     <section className="shelf">
       <div className="heading">
@@ -162,7 +242,7 @@ export function Shelf({
           <h2>Recent documents</h2>
         ) : (
           <h1>
-            {study ? "Study materials" : "My documents"}{" "}
+            My Library{" "}
             <sup>{source.length}</sup>
           </h1>
         )}
@@ -174,6 +254,29 @@ export function Shelf({
           </Link>
         )}
       </div>
+      {!recent && (
+        <nav className="library-tabs" aria-label="Library views">
+          {(
+            [
+              ["all", "All Documents"],
+              ["summaries", "Summaries"],
+              ["notes", "Notes"],
+              ["flashcards", "Flashcards"],
+            ] as const
+          ).map(([value, label]) => (
+            <Link
+              key={value}
+              href={
+                `/documents?tab=${value}` +
+                (query.trim() ? `&q=${encodeURIComponent(query.trim())}` : "")
+              }
+              aria-current={tab === value ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="filters">
         <label>
           <Search />
@@ -182,13 +285,16 @@ export function Shelf({
             aria-label="Search documents"
             value={query}
             placeholder="Search name, status or summary"
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => queryChanged(e.target.value)}
           />
         </label>
         <select
           aria-label="Filter documents"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            if (e.target.value === "cards") onStudyNeeded?.();
+          }}
         >
           <option value="All">All statuses</option>
           <option value="completed">Ready</option>
@@ -219,7 +325,51 @@ export function Shelf({
           ))}
         </div>
       </div>
-      {list.length ? (
+      {refreshing && (
+        <p className="refresh-indicator" role="status">
+          Refreshing your library…
+        </p>
+      )}
+      {errorMessage && docs.length > 0 && (
+        <div className="library-error" role="alert">
+          <span>{errorMessage}</span>
+          {onRetry && (
+            <button type="button" onClick={onRetry}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+      {loading ? (
+        <div
+          className={grid ? "tiles" : "catalog"}
+          aria-label="Loading documents"
+          aria-busy="true"
+        >
+          {!grid && (
+            <div className="columns" aria-hidden="true">
+              <span>Document</span>
+              <span>Uploaded</span>
+              <span>Status</span>
+              <span>Actions</span>
+            </div>
+          )}
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="record skeleton-record" key={index}>
+              <div className="record-name">
+                <span className="skeleton-thumb" />
+                <div>
+                  <span className="skeleton-line filename" />
+                  <span className="skeleton-line metadata" />
+                </div>
+              </div>
+              <span className="skeleton-line metadata" />
+              <span className="skeleton-line status" />
+              <span className="skeleton-line action" />
+            </div>
+          ))}
+        </div>
+      ) : list.length ? (
         <div className={grid ? "tiles" : "catalog"}>
           {!grid && (
             <div className="columns">
@@ -251,36 +401,131 @@ export function Shelf({
               </div>
               <time>{formatDate(doc.uploadedAt)}</time>
               <Status doc={doc} />
-              <QuickActions doc={doc} />
+              <QuickActions
+                doc={doc}
+                onExportDocument={onExportDocument}
+                onStudyDocument={onStudyDocument}
+              />
+              {tab !== "all" && <StudyMaterial document={doc} tab={tab} />}
             </div>
           ))}
         </div>
       ) : (
         <EmptyState
           title={
-            source.length
+            errorMessage && !docs.length
+              ? "Library unavailable"
+              : source.length
               ? "No matches"
-              : study
-                ? "No study materials yet"
+              : tab !== "all"
+                ? `No ${tab} yet`
                 : "Your library is empty"
           }
           description={
-            source.length
+            errorMessage && !docs.length
+              ? "Your library could not be loaded. Try again."
+              : source.length
               ? "Try a different name or filter."
-              : "Upload a PDF to start reading and studying."
+              : tab !== "all"
+                ? `Study ${tab} will appear here when available.`
+                : "Upload a PDF to start reading and studying."
           }
-          actionLabel={source.length ? "Clear search" : "Upload PDF"}
-          actionHref={source.length ? undefined : "/dashboard#upload-center"}
+          actionLabel={
+            errorMessage && !docs.length
+              ? "Try again"
+              : source.length
+                ? "Clear search"
+                : "Upload PDF"
+          }
+          actionHref={
+            errorMessage && !docs.length
+              ? undefined
+              : source.length || tab !== "all"
+                ? undefined
+                : "/dashboard#upload-center"
+          }
           onAction={() => {
-            setQuery("");
-            setFilter("All");
+            if (errorMessage && !docs.length) {
+              onRetry?.();
+            } else {
+              queryChanged("");
+              setFilter("All");
+            }
           }}
         />
       )}
     </section>
   );
 }
-function QuickActions({ doc }: { doc: Doc }) {
+function StudyMaterial({
+  document,
+  tab,
+}: {
+  document: Doc;
+  tab: "summaries" | "notes" | "flashcards";
+}) {
+  const study = document.studyPackage;
+  if (!study) return null;
+
+  if (tab === "summaries") {
+    return (
+      <div className="study-material">
+        <strong>Summary</strong>
+        <p>{study.summary}</p>
+        {study.detailedSummary && study.detailedSummary !== study.summary && (
+          <p>{study.detailedSummary}</p>
+        )}
+      </div>
+    );
+  }
+
+  if (tab === "notes") {
+    const notes = [
+      ...study.studyNotes,
+      ...study.keyTakeaways,
+      ...study.keyPoints,
+      ...study.importantConcepts,
+      ...study.importantTopics,
+      ...study.sectionSummaries.map(
+        (section) => `${section.heading}: ${section.summary}`,
+      ),
+    ];
+    return (
+      <div className="study-material">
+        <strong>Study notes</strong>
+        <ul>
+          {notes.map((note, index) => (
+            <li key={`${document.id}-note-${index}`}>{note}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className="study-material">
+      <strong>{study.flashcards.length} flashcards</strong>
+      <div className="library-flashcards">
+        {study.flashcards.map((card, index) => (
+          <details key={`${document.id}-card-${index}`}>
+            <summary>{card.front}</summary>
+            <p>{card.back}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function QuickActions({
+  doc,
+  onExportDocument,
+  onStudyDocument,
+}: {
+  doc: Doc;
+  onExportDocument?: (document: Doc) => void;
+  onStudyDocument?: (document: Doc) => void;
+}) {
   const details = useRef<HTMLDetailsElement>(null);
   const available = doc.status === "completed" && doc.studyPackage;
   return (
@@ -315,11 +560,25 @@ function QuickActions({ doc }: { doc: Doc }) {
         {available && available.flashcards?.length > 0 && (
           <Link href={docLink(doc) + "&view=cards"}>Study flashcards</Link>
         )}
+        {!available &&
+          onStudyDocument &&
+          doc.status === "completed" && (
+            <button onClick={() => onStudyDocument(doc)}>
+              Find flashcards
+            </button>
+          )}
         {available && doc.generationStatus !== "generating" && (
           <button onClick={() => exportStudyPackage(doc, "markdown")}>
             Export Markdown
           </button>
         )}
+        {!available &&
+          onExportDocument &&
+          doc.status === "completed" && (
+            <button onClick={() => onExportDocument(doc)}>
+              Export Markdown
+            </button>
+          )}
       </div>
     </details>
   );
