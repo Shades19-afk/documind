@@ -4,10 +4,18 @@ import { useRef, useMemo, useState } from "react";
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth/context";
 
-export function UserMenu({ bottom = false }: { bottom?: boolean }) {
-  const { user, signOut } = useAuth();
+export function UserMenu({
+  bottom = false,
+  publicPage = false,
+}: {
+  bottom?: boolean;
+  publicPage?: boolean;
+}) {
+  const { user, loading, signOut } = useAuth();
+  const { pushToast } = useToast();
   const [open, setOpen] = useState(false);
 
   const displayName = useMemo(() => {
@@ -17,9 +25,18 @@ export function UserMenu({ bottom = false }: { bottom?: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const email = user?.email ?? "";
 
+  if (loading) {
+    return (
+      <div className="account-placeholder" role="status" aria-label="Loading account">
+        <span />
+      </div>
+    );
+  }
+  if (!user) return null;
+
   return (
     <div
-      className="relative profile"
+      className={"relative profile" + (publicPage ? " public-profile" : "")}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
@@ -61,14 +78,14 @@ export function UserMenu({ bottom = false }: { bottom?: boolean }) {
               className="block rounded-xl px-3 py-2 text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground"
               onClick={() => setOpen(false)}
             >
-              View documents
+              My Library
             </Link>
             <Link
               href="/dashboard"
               className="block rounded-xl px-3 py-2 text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground"
               onClick={() => setOpen(false)}
             >
-              Open dashboard
+              Dashboard
             </Link>
             <Button
               type="button"
@@ -76,7 +93,18 @@ export function UserMenu({ bottom = false }: { bottom?: boolean }) {
               className="w-full justify-start border-border bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground"
               onClick={async () => {
                 setOpen(false);
-                await signOut();
+                try {
+                  await signOut();
+                } catch (error) {
+                  pushToast({
+                    title: "Unable to sign out",
+                    description:
+                      error instanceof Error
+                        ? error.message
+                        : "Please try again.",
+                    variant: "error",
+                  });
+                }
               }}
             >
               <LogOut className="mr-2 h-4 w-4" />

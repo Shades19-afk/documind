@@ -1,8 +1,15 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { clearDocumentQueryCache } from "@/lib/document-query";
 
 interface AuthContextValue {
   user: User | null;
@@ -25,25 +32,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     let mounted = true;
+    const currentUserId = { value: null as string | null };
+    let authEventVersion = 0;
+    const applySession = (session: Session | null) => {
+      const nextUser = session?.user ?? null;
+      const nextUserId = nextUser?.id ?? null;
+
+      if (currentUserId.value !== nextUserId) {
+        clearDocumentQueryCache();
+        currentUserId.value = nextUserId;
+      }
+
+      setUser(nextUser);
+      setLoading(false);
+    };
+
+    const { data: subscription } = client.auth.onAuthStateChange(
+      (_event: string, session: Session | null) => {
+        if (mounted) {
+          authEventVersion += 1;
+          applySession(session);
+        }
+      },
+    );
 
     void (async () => {
-      const response = await client.auth.getSession();
-
-      if (!mounted) {
-        return;
+      const versionAtStart = authEventVersion;
+      try {
+        const response = await client.auth.getSession();
+        if (mounted && versionAtStart === authEventVersion) {
+          applySession(response.data.session);
+        }
+      } catch (error) {
+        if (mounted) {
+          console.error("[auth] Unable to restore the current session.", error);
+          setLoading(false);
+        }
       }
-
-      setUser(response.data.session?.user ?? null);
-      setLoading(false);
     })();
-
-    const { data: subscription } = client.auth.onAuthStateChange((_event: string, session: Session | null) => {
-      if (!mounted) {
-        return;
-      }
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
 
     return () => {
       mounted = false;
@@ -56,53 +82,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       loading,
       signIn: async (email, password) => {
-        // Log client state for debugging
-        console.log('[auth-context] signIn called. Client exists:', !!client);
-        
         if (!client) {
-          // Debug log: client missing at runtime
-          try {
-            console.error(
-              '[auth] signIn called but Supabase client is null. NEXT_PUBLIC_SUPABASE_URL present:',
-              !!process.env.NEXT_PUBLIC_SUPABASE_URL,
-              'anon present:',
-              !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-              'publishable present:',
-              !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-            );
-          } catch {}
-          throw new Error(
-            `[auth] Supabase client missing at runtime. NEXT_PUBLIC_SUPABASE_URL=${!!process.env.NEXT_PUBLIC_SUPABASE_URL}, NEXT_PUBLIC_SUPABASE_ANON_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}`,
-          );
+          throw new Error("Authentication is not configured.");
         }
 
         const response = await client.auth.signInWithPassword({ email, password });
-        
-        console.log('[auth-context] signIn response:', { error: response.error?.message, user: response.data?.user?.id });
 
         if (response.error) {
           throw response.error;
         }
       },
       signUp: async (email, password, displayName) => {
-        // Log client state for debugging
-        console.log('[auth-context] signUp called. Client exists:', !!client);
-        
         if (!client) {
-          // Debug log: client missing at runtime
-          try {
-            console.error(
-              '[auth] signUp called but Supabase client is null. NEXT_PUBLIC_SUPABASE_URL present:',
-              !!process.env.NEXT_PUBLIC_SUPABASE_URL,
-              'anon present:',
-              !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-              'publishable present:',
-              !!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-            );
-          } catch {}
-          throw new Error(
-            `[auth] Supabase client missing at runtime. NEXT_PUBLIC_SUPABASE_URL=${!!process.env.NEXT_PUBLIC_SUPABASE_URL}, NEXT_PUBLIC_SUPABASE_ANON_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}`,
-          );
+          throw new Error("Authentication is not configured.");
         }
 
         const response = await client.auth.signUp({
@@ -115,8 +107,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           },
         });
 
-        console.log('[auth-context] signUp response:', { error: response.error?.message, user: response.data?.user?.id });
-        
         if (response.error) {
           throw response.error;
         }
@@ -126,7 +116,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        await client.auth.signOut();
+        const response = await client.auth.signOut();
+        if (response.error) {
+          throw response.error;
+        }
+        clearDocumentQueryCache();
       },
     }),
     [client, user, loading]

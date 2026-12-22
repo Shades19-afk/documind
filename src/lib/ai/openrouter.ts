@@ -43,17 +43,33 @@ async function requestText(prompt: string) {
       },
       body: JSON.stringify({
         model: FALLBACK_MODEL,
+        max_tokens: 4000,
         messages: [{ role: "user", content: prompt }],
       }),
     }),
   );
 
   const responseText = await response.text();
+
+  if (!response.ok) {
+    console.error("[DocuMind AI] OpenRouter HTTP failure", {
+      status: response.status,
+      statusText: response.statusText,
+      model: FALLBACK_MODEL,
+      responseBody: responseText,
+    });
+  }
+
   let data: unknown;
 
   try {
     data = JSON.parse(responseText);
   } catch {
+    console.error("[DocuMind AI] OpenRouter JSON parse failure", {
+      status: response.status,
+      model: FALLBACK_MODEL,
+      rawResponse: responseText,
+    });
     throw new Error(`OpenRouter returned a non-JSON response (${response.status}): ${responseText}`);
   }
 

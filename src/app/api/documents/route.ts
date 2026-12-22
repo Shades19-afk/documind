@@ -9,7 +9,14 @@ export async function GET() {
     return unauthorizedJsonResponse();
   }
 
-  const documents = await getDocumentsForUser(authenticated.user.id);
+  const documents = await getDocumentsForUser(
+    authenticated.user.id,
+    false,
+    false,
+  );
 
-  return NextResponse.json({ documents });
+  return NextResponse.json(
+    { documents },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
 }

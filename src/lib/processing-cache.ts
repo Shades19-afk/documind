@@ -27,6 +27,18 @@ export function readCachedDocuments() {
   return getStoredDocuments();
 }
 
+export function clearCachedDocuments() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // Storage can be unavailable in restricted browser contexts.
+  }
+}
+
 export function upsertCachedDocument(document: CachedDocument) {
   if (typeof window === "undefined") {
     return;
