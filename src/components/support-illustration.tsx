@@ -86,6 +86,8 @@ export function SupportIllustration() {
           strokeWidth="9"
         />
         <path d="M166 292h87" stroke="#f4c99f" strokeWidth="4" />
+        <defs><clipPath id="coffee-window"><path d="M165 302h89q-5 28-18 32h-52q-14-4-19-32Z" /></clipPath></defs>
+        <g clipPath="url(#coffee-window)"><rect x="164" y="301" width="91" height="35" fill="#edb48f" /><path className="coffee-level" d="M163 304q23-4 46 0t48 0v36h-94Z" fill="#674232" /></g>
         <ellipse cx="209" cy="295" rx="43" ry="4" fill="#6b402e" />
         <path
           className="support-steam steam-one"

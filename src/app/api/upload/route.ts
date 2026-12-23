@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { createPersistedDocument, processDocumentText, updateDocumentState } from "@/lib/database/documents";
 import { getAuthenticatedUser, unauthorizedJsonResponse } from "@/lib/auth/server";
 import { extractTextFromPdf } from "@/lib/processing/pdf";
 import { validatePdfUpload } from "@/lib/processing/validators";
+
+export const maxDuration = 120;
 
 export async function POST(request: NextRequest) {
   try {
@@ -48,7 +50,7 @@ export async function POST(request: NextRequest) {
         textLength: extraction.text.length,
       });
 
-      void processDocumentText(document.id, extraction.text, extraction.pageCount)
+      after(() => processDocumentText(document.id, extraction.text, extraction.pageCount)
         .then(() => {
           console.log("[DocuMind upload] background generation completed successfully", {
             documentId: document.id,
@@ -69,7 +71,7 @@ export async function POST(request: NextRequest) {
           } catch {
             // Ignore update failures
           }
-        });
+        }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to extract text from the uploaded PDF.";
 

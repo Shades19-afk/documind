@@ -1,4 +1,5 @@
 "use client";
+import { ThemeToggle } from "./theme";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -262,6 +263,7 @@ export function Workspace({
                 </section>
               )}
             </form>
+            <ThemeToggle />
           </header>
           <main>{children}</main>
         </div>

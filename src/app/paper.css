@@ -1,7 +1,7 @@
 .dm {
   --rust: var(--accent);
   --line: var(--border);
-  background: var(--background);
+  background: transparent;
   color: var(--foreground);
   font:
     16px/1.5 Arial,
@@ -56,7 +56,7 @@
   gap: 28px;
 }
 .dm .btn {
-  background: #21221e;
+  background: var(--primary);
   color: white;
   justify-content: center;
   padding: 0 21px;
@@ -99,7 +99,7 @@
   line-height: 1.55;
   letter-spacing: -0.015em;
   max-width: 23em;
-  color: #575750;
+  color: var(--muted-foreground);
   margin: 28px 0 35px;
 }
 .dm .primary {
@@ -141,7 +141,7 @@
   bottom: 5%;
   width: 53%;
   padding: 4% 4.5%;
-  background: white;
+  background: var(--card);
   box-shadow:
     0 14px 38px #33200826,
     0 2px 6px #30231113;
@@ -166,7 +166,7 @@
   letter-spacing: -0.025em;
 }
 .dm mark {
-  background: linear-gradient(#ffcfaa, #ffcfaa) left 80%/100% 75% no-repeat;
+  background: linear-gradient(var(--highlight), var(--highlight)) left 80%/100% 75% no-repeat;
   color: inherit;
   animation: ink 1s 1s both;
 }
@@ -271,7 +271,7 @@
 }
 .dm .paper :is(p, ul, details) {
   font-size: 18px;
-  color: #56564e;
+  color: var(--muted-foreground);
   line-height: 1.65;
   margin-bottom: 14px;
 }
@@ -281,7 +281,7 @@
 }
 .dm summary {
   cursor: pointer;
-  color: #21221e;
+  color: var(--foreground);
 }
 .dm footer {
   gap: 24px;

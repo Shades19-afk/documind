@@ -296,7 +296,12 @@ function Library() {
       return;
     }
 
-    exportStudyPackage({ ...currentDocument, studyPackage }, "markdown");
+    try {
+      exportStudyPackage({ ...currentDocument, studyPackage }, "markdown");
+      pushToast({ title: "Download started", variant: "success" });
+    } catch {
+      pushToast({ title: "Export unavailable", variant: "error" });
+    }
   };
 
   const studyDocument = async (currentDocument: ProcessedDocument) => {

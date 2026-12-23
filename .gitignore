@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/visual-checks/
+/runtime-test.pdf
+/tmp-upload-test.pdf
+/.documind-fallback-documents.json
 
 # next.js
 /.next/

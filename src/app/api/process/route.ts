@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { retryDocumentForUser } from "@/lib/database/documents";
 import { getAuthenticatedUser, unauthorizedJsonResponse } from "@/lib/auth/server";
 
+export const maxDuration = 120;
+
 export async function POST(request: NextRequest) {
   try {
     const authenticated = await getAuthenticatedUser();

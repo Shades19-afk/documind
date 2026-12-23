@@ -1,4 +1,5 @@
 "use client";
+import { ThemeToggle } from "@/components/theme";
 
 import { useRef, useMemo, useState } from "react";
 import Link from "next/link";
@@ -73,6 +74,7 @@ export function UserMenu({
           <p className="text-sm font-semibold text-foreground">{displayName}</p>
           <p className="mt-1 text-sm text-muted-foreground">{email}</p>
           <div className="mt-4 space-y-2">
+            <ThemeToggle labeled />
             <Link
               href="/documents"
               className="block rounded-xl px-3 py-2 text-sm text-foreground transition hover:bg-accent hover:text-accent-foreground"

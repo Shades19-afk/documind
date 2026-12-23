@@ -24,6 +24,7 @@ import {
 import { docLink } from "./workspace";
 import { EmptyState } from "./empty-state";
 import { Artwork } from "./artwork";
+import { useToast } from "./ui/toast";
 
 function subscribe(update: () => void) {
   window.addEventListener("storage", update);
@@ -37,16 +38,22 @@ function preference() {
   }
 }
 export function Cover({ doc }: { doc: Doc }) {
-  const seed = Array.from(doc.filename).reduce(
-    (n, c) => n + c.charCodeAt(0),
-    0,
-  );
+  const seed = Array.from(doc.id).reduce(
+    (n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0);
+  const style = seed % 6;
   return (
-    <div aria-hidden="true" className={"cover tone" + (seed % 4)}>
-      <small>PDF · {doc.pageCount} pp.</small>
+    <div aria-hidden="true" className={"cover tone" + style}>
+      <small>{doc.mimeType.split("/").pop()?.toUpperCase()} · {doc.pageCount} pp.</small>
       <strong>{doc.filename.replace(/\.pdf$/i, "")}</strong>
-      <i />
-      <p>{doc.summary}</p>
+      <svg className="cover-engraving" viewBox="0 0 100 64" fill="none" stroke="currentColor" strokeWidth=".8">
+        {style === 0 && Array.from({length: 8}, (_, i) => <path key={i} d={`M0 ${58-i*3} 25 ${25-i*2} 40 ${43-i*3} 67 ${7+i*3} 100 ${54+i}`} />)}
+        {style === 1 && <><path d="M50 62Q37 35 54 2M50 53Q15 48 15 20Q45 23 50 53M47 36Q80 31 86 4Q56 5 47 36M49 19Q25 18 25 0Q45 0 49 19" />{[0,1,2,3].map(i => <path key={i} d={`M48 ${50-i*9}l${i%2?20:-20} -12`} />)}</>}
+        {style === 2 && Array.from({length: 7}, (_, i) => <rect key={i} x={15+i*4} y={5+i*4} width={70-i*8} height={54-i*8} transform="rotate(13 50 32)" />)}
+        {style === 3 && <><rect x="9" y="7" width="82" height="50" /><rect x="13" y="11" width="74" height="42" /><path d="M20 23h60M20 41h60" /><text x="50" y="36" fontSize="10" fontFamily="Georgia" textAnchor="middle" fill="currentColor" stroke="none">RESEARCH</text></>}
+        {style === 4 && <><path d="M10 8h80M10 56h80" /><text x="50" y="48" fontSize="45" fontFamily="Georgia" textAnchor="middle" fill="currentColor" stroke="none">{doc.filename[0]?.toUpperCase()}</text></>}
+        {style === 5 && <><path d="M7 58h86M14 54h72M20 20h60L50 4ZM25 24v28M37 24v28M50 24v28M63 24v28M75 24v28" />{[0,1,2,3,4].map(i => <path key={i} d={`M${23+i*12.5} 24v28`} />)}</>}
+      </svg>
+      <span className="cover-ribbon" />
     </div>
   );
 }
@@ -75,9 +82,11 @@ function Status({ doc }: { doc: Doc }) {
 export function Latest({
   doc,
   loading = false,
+  progress,
 }: {
   doc?: Doc;
   loading?: boolean;
+  progress?: number;
 }) {
   if (loading) {
     return (
@@ -98,7 +107,7 @@ export function Latest({
 
   return (
     <section className="latest">
-      <small>{doc ? "Latest document" : "Sample document"}</small>
+      <small>{doc ? progress !== undefined ? "Continue reading" : "Latest document" : "Sample document"}</small>
       <div>
         {doc ? <Cover doc={doc} /> : <Artwork kind="notes" />}
         <div>
@@ -109,13 +118,14 @@ export function Latest({
                 {doc.pageCount} pages · {formatDate(doc.uploadedAt)}
               </p>
               <Status doc={doc} />
+              {progress !== undefined && <div className="latest-progress"><progress aria-label="Last reading position" max={100} value={progress} /><small>{progress}% read</small></div>}
             </>
           ) : (
             <p>Explore a summary, notes and flashcards.</p>
           )}
         </div>
       </div>
-      <Link href={doc ? docLink(doc) : "/how-it-works#compare"}>
+      <Link href={doc ? docLink(doc) + (progress !== undefined ? "&view=reading" : "") : "/how-it-works#compare"}>
         {doc ? "Open document" : "Explore sample"}
         <ArrowUpRight />
       </Link>
@@ -527,6 +537,7 @@ function QuickActions({
   onStudyDocument?: (document: Doc) => void;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
+  const { pushToast } = useToast();
   const available = doc.status === "completed" && doc.studyPackage;
   return (
     <details
@@ -568,7 +579,14 @@ function QuickActions({
             </button>
           )}
         {available && doc.generationStatus !== "generating" && (
-          <button onClick={() => exportStudyPackage(doc, "markdown")}>
+          <button onClick={() => {
+            try {
+              exportStudyPackage(doc, "markdown");
+              pushToast({ title: "Download started", variant: "success" });
+            } catch {
+              pushToast({ title: "Export unavailable", variant: "error" });
+            }
+          }}>
             Export Markdown
           </button>
         )}

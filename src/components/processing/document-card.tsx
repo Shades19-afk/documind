@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { ProcessingArt } from "@/components/living-library";
+import { ReadingMenu, useReadingPreferences } from "./reading-preferences";
 import dynamic from "next/dynamic";
 import { useToast } from "@/components/ui/toast";
 const StudyOutput = dynamic(() => import("./study-output"), {
@@ -112,12 +114,17 @@ export function DocumentCard({
   const [format, setFormat] = useState<"markdown" | "text" | "json">(
     "markdown",
   );
-  const [focus, setFocus] = useState(false);
+  const { preferences, update } = useReadingPreferences();
+  const focus = preferences.focus === "on";
+  const stage = document.status === "uploading" || document.status === "processing"
+    ? document.status : isGeneratingStudy ? "generating" : null;
   return (
     <article
       className={focus ? "reader focused" : "reader"}
+      data-reading-surface={preferences.surface}
+      style={{ "--reading-size": preferences.size + "px", "--reading-spacing": preferences.spacing, "--reading-width": preferences.width + "px", "--reading-font": preferences.font === "serif" ? "var(--font-lora), Georgia, serif" : "var(--font-geist-sans), sans-serif" } as CSSProperties}
       onKeyDown={(e) => {
-        if (e.key === "Escape") setFocus(false);
+        if (e.key === "Escape") update("focus", "off");
       }}
     >
       <h1>{document.filename}</h1>
@@ -137,13 +144,15 @@ export function DocumentCard({
             : generationLabel(generationStatus)}
         </span>
       </div>
+      {stage && <div className="processing-status" role="status"><ProcessingArt stage={stage} /><span>{stage === "generating" ? "Generating study materials" : statusLabel(document.status)}</span></div>}
       {document.errorMessage && <p role="alert">{document.errorMessage}</p>}
-      {safeGenerationMessage && <p role="alert">{safeGenerationMessage}</p>}
+      {safeGenerationMessage && safeGenerationMessage !== document.errorMessage && <p role="alert">{safeGenerationMessage}</p>}
       <div className="tools reader-actions">
+        <ReadingMenu preferences={preferences} update={update} />
         <Button
           variant="outline"
           aria-pressed={focus}
-          onClick={() => setFocus(!focus)}
+          onClick={() => update("focus", focus ? "off" : "on")}
         >
           {focus ? "Exit focus" : "Focus mode"}
         </Button>
@@ -186,6 +195,7 @@ export function DocumentCard({
               onClick={() => {
                 try {
                   onExport(document, format);
+                  pushToast({ title: "Download started", variant: "success" });
                 } catch {
                   pushToast({
                     title: "Export unavailable",

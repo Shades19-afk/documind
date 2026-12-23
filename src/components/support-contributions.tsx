@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Heart } from "lucide-react";
 
 const contributions = [
@@ -19,6 +19,7 @@ export function SupportContributions({
 }) {
   const [selected, setSelected] = useState<number | "custom">(99);
   const [customAmount, setCustomAmount] = useState("");
+  const panel = useRef<HTMLDivElement>(null);
   const customValue = Number(customAmount);
   const isValidCustomAmount =
     /^\d+$/.test(customAmount) &&
@@ -31,6 +32,12 @@ export function SupportContributions({
         ? customValue
         : null
       : selected;
+
+  useEffect(() => {
+    const page = panel.current?.closest<HTMLElement>(".support-page");
+    page?.style.setProperty("--cup-level", String(Math.min(1, (amount ?? 0) / 499)));
+    return () => { page?.style.removeProperty("--cup-level"); };
+  }, [amount]);
 
   const upiHref =
     upiId && amount !== null
@@ -48,7 +55,7 @@ export function SupportContributions({
       : null;
 
   return (
-    <div className="support-contribution">
+    <div className="support-contribution" ref={panel}>
       <fieldset>
         <legend>Choose a contribution amount</legend>
         <div className="support-options">
