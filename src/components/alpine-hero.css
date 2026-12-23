@@ -1,0 +1,317 @@
+/* The individual cover transforms are animated by the carousel. The surrounding
+   hero grid, stage sizing and feature controls continue to use the landing CSS. */
+.dm .journal-carousel .journal-art {
+  container-type: inline-size;
+  touch-action: pan-y;
+  perspective: none;
+}
+
+.journal-stack {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+  isolation: isolate;
+  transition: transform 350ms ease-out;
+}
+
+.journal-card,
+.journal-grab {
+  position: absolute;
+  inset: 3% 9% 12% 17%;
+  transform-origin: center;
+}
+
+.journal-card {
+  border: 1px solid color-mix(in srgb, var(--print-ink) 28%, var(--print-paper));
+  border-radius: 1px 3px 3px 1px;
+  background: var(--print-paper);
+  box-shadow:
+    1px 2px 0 color-mix(in srgb, var(--print-ink) 35%, var(--print-paper)),
+    3px 5px 0 var(--print-paper),
+    4px 7px 0 color-mix(in srgb, var(--print-ink) 25%, var(--print-paper)),
+    9px 19px 27px #201d1830;
+  transition: background-color .95s, border-color .95s, box-shadow .45s;
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+.dark .journal-card {
+  box-shadow: 1px 2px 0 #1119, 3px 5px 0 var(--print-paper),
+    4px 7px 0 #1119, 9px 19px 27px #0007;
+}
+
+.journal-ecology {
+  --journal-accent: #9a4829;
+  --ribbon-light: #c66b41;
+}
+
+.dark .journal-ecology {
+  --journal-accent: #ff936b;
+  --ribbon-light: #c47853;
+}
+
+.journal-geology {
+  --print-paper: #f2e2c8;
+  --print-ink: #5e4230;
+  --print-sky: #e9d4b9;
+  --print-far: #c5a28b;
+  --geo-upper: #dcb993;
+  --geo-middle: #bf8868;
+  --geo-lower: #e3bd91;
+  --geo-bedrock: #9e6955;
+  --journal-accent: #a64c2e;
+  --ribbon-light: #dd9970;
+}
+
+.dark .journal-geology {
+  --print-paper: #46362d;
+  --print-ink: #edd3b7;
+  --print-sky: #382f2a;
+  --print-far: #6b5144;
+  --geo-upper: #936c53;
+  --geo-middle: #65473b;
+  --geo-lower: #a57858;
+  --geo-bedrock: #4d3b34;
+  --journal-accent: #ffad83;
+  --ribbon-light: #ce855d;
+}
+
+.journal-cognition {
+  --print-paper: #e3e7de;
+  --print-ink: #293e50;
+  --print-sky: #cbd9de;
+  --print-far: #91aab2;
+  --print-near: #849da3;
+  --bird-ink: #31465b;
+  --journal-accent: #3e5e78;
+  --ribbon-light: #7793ab;
+}
+
+.dark .journal-cognition {
+  --print-paper: #2e3e4e;
+  --print-ink: #dbe5e7;
+  --print-sky: #142735;
+  --print-far: #455d70;
+  --print-near: #496678;
+  --bird-ink: #101c28;
+  --journal-accent: #a5c7df;
+  --ribbon-light: #587b9b;
+}
+
+.dm .journal-carousel .journal-sheet {
+  inset: 0;
+  padding: 6% 7%;
+  display: flex;
+  flex-direction: column;
+  transform: none;
+  animation: none;
+  box-shadow: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.dm .journal-sheet .plate-imprint {
+  flex-shrink: 0;
+  font-size: clamp(6.8px, 1.5cqw, 11px);
+  letter-spacing: .14em;
+}
+
+.dm .journal-sheet h2 {
+  font-size: clamp(25px, 10.5cqw, 72px);
+  line-height: .99;
+  margin: 4.5% 0;
+  text-wrap: balance;
+}
+
+.dm .journal-geology .journal-sheet h2,
+.dm .journal-cognition .journal-sheet h2 {
+  font-size: clamp(23px, 8.8cqw, 60px);
+}
+
+.dm .journal-sheet svg.alpine-print {
+  width: 100%;
+  height: auto;
+  flex-shrink: 1;
+  min-height: 0;
+  aspect-ratio: 440 / 216;
+}
+
+.dm .journal-sheet .plate-caption {
+  font-size: clamp(8px, 1.6cqw, 11px);
+  flex-shrink: 0;
+}
+
+.dm .journal-sheet .plate-caption i {
+  font-size: clamp(10px, 2.1cqw, 15px);
+}
+
+.dm .journal-sheet .field-excerpt {
+  font-size: clamp(9.5px, 2.27cqw, 16px);
+  line-height: 1.4;
+  margin-top: 3%;
+}
+
+.journal-bookmark {
+  position: absolute;
+  top: -2%;
+  right: 13%;
+  width: 3.5%;
+  min-width: 8px;
+  height: 16%;
+  background: repeating-linear-gradient(91deg, var(--journal-accent) 0 1px, var(--ribbon-light) 2px 3px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  transform: rotate(3deg);
+  transform-origin: top center;
+  transition: transform .4s, background-color .95s;
+}
+
+.journal-carousel:not([data-shuffling="true"]) .journal-stack {
+  transform: translate(var(--paper-x, 0px), var(--paper-y, 0px));
+}
+.journal-carousel[data-shuffling="true"] .journal-stack { transform: translate(0, 0); }
+
+.journal-carousel:not([data-shuffling="true"]) .journal-art:hover .journal-card[data-slot="0"] .journal-bookmark {
+  transform: rotate(11deg);
+}
+
+.journal-grab {
+  z-index: 5;
+  transform: rotate(5deg);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.journal-grab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+
+.journal-carousel[data-shuffling="true"] .journal-grab {
+  pointer-events: none;
+}
+
+.dm .journal-carousel .journal-slip {
+  z-index: 6;
+  bottom: 9%;
+  color: var(--foreground);
+  border-color: var(--journal-accent);
+  pointer-events: none;
+  animation: journal-note-in .36s cubic-bezier(.22,.75,.28,1) both;
+}
+
+.dm .journal-carousel .journal-slip strong {
+  color: var(--journal-accent);
+  margin-bottom: 7px;
+}
+
+@keyframes journal-note-in {
+  from { opacity: 0; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.journal-navigation {
+  position: absolute;
+  bottom: 0;
+  left: 6%;
+  right: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font: 11px/1.2 var(--metadata-font), ui-monospace, monospace;
+}
+
+.shuffle-hint {
+  transition: opacity .25s;
+}
+
+.shuffle-hint[data-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.journal-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.journal-controls button {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: color .2s, border-color .2s, background-color .2s;
+}
+
+.journal-controls button:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.journal-controls button:focus-visible, .journal-carousel .hero-outputs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.journal-carousel button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.dm .journal-controls svg {
+  width: 15px;
+  height: 15px;
+}
+
+.journal-position {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+.journal-position span {
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 760px) {
+  .journal-card, .journal-grab {
+    inset: 3% 9% 13% 13%;
+  }
+  .dm .journal-carousel .journal-slip {
+    bottom: 12%;
+  }
+  .journal-controls button {
+    width: 34px;
+    height: 34px;
+  }
+  .journal-navigation {
+    left: 3%;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .dm .journal-sheet .field-excerpt { line-height: 1.27; }
+  .dm .journal-carousel .journal-slip { bottom: 13%; }
+  .dm .journal-carousel .journal-slip p { font-size: 14px; }
+  .dm .journal-sheet .plate-imprint { letter-spacing: .09em; }
+  .journal-carousel .hero-outputs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .journal-carousel .hero-outputs button { padding: 7px 3px; font-size: 12px; white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-stack, .journal-card, .journal-bookmark, .annotation-content {
+    transition: none!important;
+    animation: none!important;
+  }
+}
