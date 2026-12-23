@@ -2,7 +2,45 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getDocumentStatuses,
   getUserDocuments,
+  uploadPdf,
 } from "@/lib/processing-client";
+
+describe("uploadPdf", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reports actual upload bytes and returns the accepted document", async () => {
+    const document = { id: "doc-1", status: "processing" };
+    const progress = vi.fn();
+    class UploadRequest {
+      upload: { onprogress?: (event: { lengthComputable: boolean; loaded: number; total: number }) => void } = {};
+      status = 200;
+      statusText = "OK";
+      responseText = JSON.stringify({ document });
+      onload?: () => void;
+      open = vi.fn();
+      send() {
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 25, total: 100 });
+        this.upload.onprogress?.({ lengthComputable: false, loaded: 50, total: 0 });
+        this.upload.onprogress?.({ lengthComputable: true, loaded: 100, total: 100 });
+        this.onload?.();
+      }
+    }
+    vi.stubGlobal("XMLHttpRequest", UploadRequest);
+    await expect(uploadPdf(new File(["pdf"], "sample.pdf"), progress)).resolves.toEqual(document);
+    expect(progress.mock.calls).toEqual([[25], [100]]);
+  });
+
+  it("rejects a failed upload so the existing retry flow can run", async () => {
+    class FailedUpload {
+      upload = {};
+      onerror?: () => void;
+      open() {}
+      send() { this.onerror?.(); }
+    }
+    vi.stubGlobal("XMLHttpRequest", FailedUpload);
+    await expect(uploadPdf(new File(["pdf"], "sample.pdf"), vi.fn())).rejects.toThrow("Upload failed");
+  });
+});
 
 describe("getUserDocuments", () => {
   afterEach(() => {

@@ -14,17 +14,6 @@ function logAiFailure(error: unknown, context: string) {
   console.error(`[DocuMind AI] ${context}`, failure ?? error);
 }
 
-function withAiTimeout<T>(promise: Promise<T>): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(createAiError(`AI request timed out after ${AI_TIMEOUT_MS}ms.`));
-      }, AI_TIMEOUT_MS);
-    }),
-  ]);
-}
-
 async function requestText(prompt: string) {
   const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -32,9 +21,9 @@ async function requestText(prompt: string) {
     throw createAiError("OPENROUTER_API_KEY is not configured.");
   }
 
-  const response = await withAiTimeout(
-    fetch(OPENROUTER_URL, {
+  const response = await fetch(OPENROUTER_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
@@ -44,10 +33,10 @@ async function requestText(prompt: string) {
       body: JSON.stringify({
         model: FALLBACK_MODEL,
         max_tokens: 4000,
+        reasoning: { max_tokens: 512, exclude: true },
         messages: [{ role: "user", content: prompt }],
       }),
-    }),
-  );
+    });
 
   const responseText = await response.text();
 
@@ -94,7 +83,7 @@ async function requestText(prompt: string) {
       : null;
 
   if (!content) {
-    throw new Error(`OpenRouter response did not include choices[0].message.content: ${responseText}`);
+    throw new Error("OpenRouter returned no answer text.");
   }
 
   return content.trim();

@@ -176,7 +176,7 @@
   gap: 18px;
   height: 64px;
   padding: 0 3.5%;
-  background: white;
+  background: var(--card);
   border-bottom: 1px solid var(--border);
 }
 .studio header > button,
@@ -245,7 +245,7 @@
   right: 0;
   top: 110%;
   width: max(100%, min(320px, 90vw));
-  background: white;
+  background: var(--card);
   padding: 15px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -259,7 +259,7 @@
 }
 .finder section a:hover,
 .record:hover {
-  background: #faf7ef;
+  background: var(--secondary);
 }
 .finder section button {
   color: var(--accent);
@@ -318,7 +318,7 @@
 .prose {
   border: 1px solid var(--border);
   border-radius: 13px;
-  background: white;
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 .launch > div:first-child {
@@ -334,7 +334,7 @@
   border: 1.5px dashed #b8a68f;
   border-radius: 9px;
   padding: 16px;
-  background: var(--dots), #fdfbf6;
+  background: var(--dots), var(--background);
   transition: 0.2s;
   min-height: 250px;
 }
@@ -532,8 +532,8 @@
 .filters label,
 .filters select,
 .switch {
-  background: white;
-  border: 1px solid #c9c6bd;
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 14px;
   min-height: 42px;
@@ -560,7 +560,7 @@
 }
 .columns {
   font-size: 11px;
-  background: #f2f0ea;
+  background: var(--secondary);
   color: var(--muted-foreground);
   border-radius: 12px 12px 0 0;
 }
@@ -698,7 +698,7 @@
 .deck .face {
   min-height: 270px;
   padding: 32px 20px;
-  background: white;
+  background: var(--card);
   border-radius: 12px;
   box-shadow:
     0 9px 0 -3px #f7eacd,
@@ -709,7 +709,7 @@
 }
 .face span {
   font-size: 18px;
-  color: #425446;
+  color: var(--muted-foreground);
   animation: appear 0.22s;
 }
 .deck .tools {
@@ -922,7 +922,7 @@
   right: 0;
   top: 100%;
   display: grid;
-  background: white;
+  background: var(--card);
   width: 184px;
   border-radius: 9px;
   border: 1px solid var(--border);
@@ -946,7 +946,7 @@
   position: absolute;
   right: 20px;
   top: 20px;
-  background: white;
+  background: var(--card);
   border-radius: 7px;
 }
 .cover.tone1 i {
@@ -975,7 +975,7 @@
   max-width: none;
 }
 .finder input::placeholder {
-  color: #66665f;
+  color: var(--muted-foreground);
 }
 .studio .reader .reader-actions button:first-child {
   width: auto;
@@ -1166,7 +1166,7 @@
   display: block;
   flex: none;
   border-radius: 5px;
-  background: linear-gradient(100deg, #ece9e1 25%, #f7f5ef 42%, #ece9e1 62%);
+  background: linear-gradient(100deg, var(--secondary) 25%, var(--card) 42%, var(--secondary) 62%);
   background-size: 300% 100%;
   animation: library-shimmer 1.5s ease-in-out infinite;
 }
@@ -1218,7 +1218,7 @@
   margin: 12px 0;
   border: 1px solid #e6b9aa;
   border-radius: 8px;
-  background: #fff6f2;
+  background: var(--status-error);
   color: var(--destructive);
   font-size: 14px;
 }
@@ -1263,7 +1263,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fdfcf9;
+  background: var(--card);
 }
 .library-flashcards summary {
   font-size: 14px;
@@ -1287,7 +1287,7 @@
   margin-top: 18px;
   border: 1px solid var(--border);
   border-radius: 13px;
-  background: linear-gradient(100deg, #fff 25%, #f4f2ec 42%, #fff 62%);
+  background: linear-gradient(100deg, var(--card) 25%, var(--secondary) 42%, var(--card) 62%);
   background-size: 300% 100%;
   animation: library-shimmer 1.5s ease-in-out infinite;
 }
@@ -1315,7 +1315,7 @@
 .auth-placeholder span {
   height: 36px;
   border-radius: 7px;
-  background: linear-gradient(100deg, #eeeae2 25%, #f8f6f0 42%, #eeeae2 62%);
+  background: linear-gradient(100deg, var(--secondary) 25%, var(--card) 42%, var(--secondary) 62%);
   background-size: 300% 100%;
   animation: library-shimmer 1.5s ease-in-out infinite;
 }

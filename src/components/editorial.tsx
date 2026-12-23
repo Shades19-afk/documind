@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EditorialActions } from "./editorial-actions";
+import { ThemeToggle } from "./theme";
 
 export function Brand() {
   return (
@@ -24,7 +25,7 @@ export function Masthead() {
           <Link href="/how-it-works">How it works</Link>
           <Link href="/support">Support DocuMind</Link>
         </nav>
-        <EditorialActions />
+        <div className="mast-actions"><ThemeToggle /><EditorialActions /></div>
       </div>
     </header>
   );

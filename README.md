@@ -90,3 +90,9 @@ Set either or both values in the server environment before running/building the
 app. The UPI ID and checkout URL are visible to visitors when enabled, so only
 use public payment destinations; never put payment secrets in these values.
 No payment is simulated or recorded by DocuMind.
+
+## AI processing configuration
+
+Summaries, notes, and flashcards use OpenRouter. Set `OPENROUTER_API_KEY` in
+the server environment; `OPENROUTER_MODEL` and `OPENROUTER_APP_NAME` are
+optional. The default model is `openrouter/free`.

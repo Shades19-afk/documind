@@ -180,14 +180,26 @@ async function parseError(response: Response) {
   throw new Error(normalizeApiError(response, message));
 }
 
-export async function uploadPdf(file: File) {
+export async function uploadPdf(file: File, onProgress?: (percent: number) => void) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch("/api/upload", {
-    method: "POST",
-    body: formData,
-  });
+  const response = onProgress
+    ? await new Promise<Response>((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open("POST", "/api/upload");
+        request.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100));
+        };
+        request.onload = () => resolve(new Response(request.responseText, {
+          status: request.status,
+          statusText: request.statusText,
+        }));
+        request.onerror = () => reject(new Error("Upload failed. Check your connection and retry."));
+        request.onabort = () => reject(new Error("Upload cancelled."));
+        request.send(formData);
+      })
+    : await fetch("/api/upload", { method: "POST", body: formData });
 
   if (!response.ok) {
     await parseError(response);

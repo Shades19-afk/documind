@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   CircleAlert,
   CheckCircle2,
-  Loader2,
   Plus,
   Library,
   Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Shelf, Latest } from "@/components/shelf";
-import { Artwork } from "@/components/artwork";
+import { DeskIllustration, ProcessingArt } from "@/components/living-library";
 import { useAuth } from "@/lib/auth/context";
+import { useReadingPosition } from "@/components/processing/reading-position";
 import { MAX_PDF_SIZE_BYTES } from "@/lib/processing/validators";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -37,9 +37,18 @@ interface UploadItem {
   retryFile?: File;
   status: "uploading" | "processing" | "completed" | "failed";
   errorMessage?: string;
+  progress?: number;
 }
 
 const STATUS_POLL_INTERVAL_MS = 5_000;
+function subscribeGreeting(update: () => void) {
+  const interval = window.setInterval(update, 60_000);
+  return () => window.clearInterval(interval);
+}
+function localGreeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
 
 export default function DashboardPage() {
   const { pushToast } = useToast();
@@ -78,11 +87,11 @@ export default function DashboardPage() {
     [documents],
   );
 
-  const latest = documents[0];
-  const name =
-    typeof user?.user_metadata?.display_name === "string"
-      ? user.user_metadata.display_name.trim()
-      : "";
+  const readingPosition = useReadingPosition(user?.id);
+  const latest = documents.find((document) => document.id === readingPosition?.documentId) ?? documents[0];
+  const displayName = user?.user_metadata?.display_name ?? user?.user_metadata?.full_name ?? user?.user_metadata?.name;
+  const name = typeof displayName === "string" ? displayName.trim().split(/\s+/)[0] : "";
+  const greeting = useSyncExternalStore(subscribeGreeting, localGreeting, () => "Welcome back");
 
   useEffect(() => {
     mounted.current = true;
@@ -248,7 +257,10 @@ export default function DashboardPage() {
       ]);
 
       try {
-        const uploadResponse = await uploadPdf(file);
+        const uploadResponse = await uploadPdf(file, (progress) => {
+          setActiveUploads((items) => items.map((item) =>
+            item.id === uploadId ? { ...item, progress } : item));
+        });
         const draftDocument: ProcessedDocument = {
           id: uploadResponse.id,
           filename: uploadResponse.filename,
@@ -347,7 +359,7 @@ export default function DashboardPage() {
     <>
       <div className="welcome">
         <div>
-          <h1>Welcome back{name ? ", " + name : ""}</h1>
+          <h1>{greeting}{name ? ", " + name : ""}</h1>
           <p>
             {isLoading
               ? "Loading your library…"
@@ -358,7 +370,7 @@ export default function DashboardPage() {
                   : "Start with a PDF or explore the sample document."}
           </p>
         </div>
-        <Artwork kind="books" />
+        <DeskIllustration />
       </div>
       <div className="launch">
         <div>
@@ -372,7 +384,7 @@ export default function DashboardPage() {
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
           >
-            <Artwork kind="upload" />
+            <ProcessingArt stage="uploading" />
             <div>
               <h2>Drop PDFs here</h2>
               <p>Up to 25 MB each · Multiple files supported</p>
@@ -406,7 +418,7 @@ export default function DashboardPage() {
           ))}
           {pending.length > 0 && (
             <Button
-              className="mt-3 bg-accent text-white"
+              className="mt-3 bg-accent text-accent-foreground"
               onClick={() => {
                 select([]);
                 void processFiles(pending);
@@ -428,16 +440,17 @@ export default function DashboardPage() {
               </div>
             )}
             {activeUploads.map((item) => (
-              <div key={item.id} className="queue">
+              <div key={item.id} className="queue" data-state={item.status}>
                 {item.status === "completed" ? (
                   <CheckCircle2 />
                 ) : item.status === "failed" ? (
                   <CircleAlert />
                 ) : (
-                  <Loader2 className="animate-spin" />
+                  <ProcessingArt stage={item.status} />
                 )}
                 <span>{item.fileName}</span>
                 <span>{item.errorMessage || item.status}</span>
+                {item.status === "uploading" && <progress aria-label={`Uploading ${item.fileName}`} max={100} value={item.progress} />}
                 {item.retryFile ? (
                   <Button
                     variant="outline"
@@ -467,7 +480,7 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
-        <Latest doc={latest} loading={isLoading} />
+        <Latest doc={latest} loading={isLoading} progress={latest?.id === readingPosition?.documentId ? readingPosition?.percent : undefined} />
       </div>
       <div className="metrics" aria-label="Workspace statistics">
         {documentsLoaded ? (

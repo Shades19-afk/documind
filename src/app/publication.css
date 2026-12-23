@@ -19,7 +19,7 @@
 .closing p,
 .legal p {
   font-size: 18px;
-  color: #53544e;
+  color: var(--muted-foreground);
   line-height: 1.65;
 }
 .essay .kicker,
@@ -34,7 +34,7 @@
   letter-spacing: 0.11em;
 }
 .essay .btn {
-  color: white !important;
+  color: var(--accent-foreground) !important;
   background: var(--accent);
   padding: 12px 19px;
 }
@@ -131,7 +131,7 @@
 }
 .help-grid input {
   border: 1px solid var(--input);
-  background: white;
+  background: var(--card);
   border-radius: 8px;
   width: 100%;
   padding: 13px;
@@ -143,7 +143,7 @@
 }
 .help-grid section,
 .legal article {
-  background: white;
+  background: var(--card);
   border: 1px solid var(--border);
   padding: clamp(18px, 3vw, 42px);
   border-radius: 14px;
@@ -203,8 +203,8 @@
 .specimen,
 .sample-out,
 .demo-window {
-  background: white;
-  color: #282822;
+  background: var(--card);
+  color: var(--foreground);
   border-radius: 9px;
   padding: 26px;
   box-shadow:
@@ -214,8 +214,8 @@
 .specimen {
   font: 15px/1.48 Georgia;
   box-shadow:
-    4px 4px #f4f0e9,
-    8px 8px #fff,
+    4px 4px var(--secondary),
+    8px 8px var(--card),
     0 22px 40px #39241520;
 }
 .specimen h3,
@@ -236,7 +236,7 @@
   margin-bottom: 14px;
 }
 .tour mark {
-  background: linear-gradient(#ffcc98, #ffcc98) left/100% 90% no-repeat;
+  background: linear-gradient(var(--highlight), var(--highlight)) left/100% 90% no-repeat;
   color: inherit;
   animation: inked 0.85s 0.25s backwards;
 }
@@ -275,7 +275,7 @@
 .choose-demo {
   position: absolute;
   bottom: 15px;
-  background: white;
+  background: var(--card);
   padding: 4px;
   border-radius: 10px;
 }
@@ -435,7 +435,7 @@
   animation: appear 0.2s;
 }
 .dm .paper {
-  background: white;
+  background: var(--card);
   border-radius: 14px;
   box-shadow: var(--shadow);
   margin: 26px 0;
@@ -566,7 +566,7 @@
 .support-lede {
   margin-top: 20px;
   max-width: 610px;
-  color: #53544e;
+  color: var(--muted-foreground);
   font-size: clamp(16px, 1.6vw, 19px);
   line-height: 1.7;
 }
@@ -622,7 +622,7 @@
   padding: clamp(21px, 3.5vw, 38px);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: white;
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 .support-card h2 {
@@ -658,7 +658,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 9px;
-  background: #fff;
+  background: var(--card);
   color: var(--foreground);
   text-align: left;
   transition:
@@ -672,7 +672,7 @@
 }
 .support-option[aria-pressed="true"] {
   border-color: var(--accent);
-  background: #fbf0eb;
+  background: var(--wash);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .support-option span {
@@ -700,7 +700,7 @@
   padding: 0 12px;
   border: 1px solid var(--input);
   border-radius: 7px;
-  background: white;
+  background: var(--card);
   font-size: 16px;
 }
 .support-custom-input input {
@@ -758,7 +758,7 @@
   display: grid;
   gap: 13px;
   margin: 23px 0;
-  color: #41423b;
+  color: var(--foreground);
   font-size: 15px;
 }
 .support-impact li {
@@ -779,7 +779,7 @@
 .support-promise {
   padding-top: 17px;
   border-top: 1px solid #c9cbbd;
-  color: #53544e;
+  color: var(--muted-foreground);
   font: italic 17px/1.5 Georgia;
 }
 .support-signoff {

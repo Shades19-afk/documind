@@ -1,5 +1,6 @@
 import { Masthead, Footer } from "@/components/editorial";
 import Link from "next/link";
+import { AlpineHero } from "@/components/alpine-hero";
 import "./paper.css";
 
 export default function DocuMindLanding() {
@@ -33,21 +34,7 @@ export default function DocuMindLanding() {
               </a>
             </div>
           </div>
-          <div className="art" aria-hidden="true">
-            <div className="stack"></div>
-            <div className="slip">
-              <strong>
-                <svg viewBox="0 0 24 24">
-                  <path d="M3 5h18M3 10h14M3 15h18M3 20h10" />
-                </svg>
-                Summary
-              </strong>
-              <p>
-                At the tree line, <mark>wind and cold</mark> shape how alpine
-                forests grow.
-              </p>
-            </div>
-          </div>
+          <AlpineHero />
         </section>
         <section className="demo" id="example">
           <div className="wrap">
